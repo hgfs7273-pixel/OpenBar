@@ -1,0 +1,72 @@
+name: Android APK
+
+on:
+  push:
+    branches: [android-mvp]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Android APK (arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: work/go.mod
+          cache-dependency-path: work/go.sum
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0 cmake;3.22.1
+
+      - name: Install mygo CLI
+        run: go install github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15
+
+      - name: Show Android toolchain
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          ls "$ANDROID_HOME/ndk" 2>/dev/null || true
+          ls "${ANDROID_NDK_HOME:-/nonexistent}" | head -5 || true
+
+      - name: Build APK
+        working-directory: work
+        run: mygo build -platform android/arm64
+
+      - name: List outputs
+        run: ls -la outputs/android/ 2>/dev/null || find . -name "*.apk" -maxdepth 4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openbar-android-apk
+          path: outputs/android/*.apk
+          if-no-files-found: error
+
+      - name: Publish prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls outputs/android/*.apk | head -1)
+          cp "$apk" openbar-android-latest.apk
+          if gh release view android-mvp --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-mvp openbar-android-latest.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create android-mvp openbar-android-latest.apk \
+              --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "OpenBar Android MVP (latest build)" \
+              --notes "Automated arm64 build of the android-mvp branch. Install: openbar-android-latest.apk"
+          fi
