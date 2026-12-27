@@ -393,7 +393,7 @@ func (a *application) windowBar(t *ui.Theme, k palette, title ui.TitleBar) {
 		left = title.Left + 10
 	}
 	ui.Row().Key("window-bar").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(max(title.Height, tabBarHeight)), mygostyle.NoShrink(true), mygostyle.Padding(0, title.Right+6, 0, left), mygostyle.Align(mygostyle.Center), mygostyle.Background(k.bg), mygostyle.BorderWidth(0, 0, 1, 0), mygostyle.BorderColor(k.line)).Children(func() {
-		a.headline(t, k)
+		a.headline(t, k, false)
 		divider(k)
 		a.intervalBar(t, k)
 		divider(k)
@@ -427,7 +427,7 @@ var (
 )
 
 func windowButton(t *ui.Theme, key, label, tip string, icon *ui.SVG) ui.Element {
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Margin(0, 2), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(tip)
+	b := touchButton().Key(key).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Margin(0, 2), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(tip)
 	return b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(t.TextMuted))
 	})

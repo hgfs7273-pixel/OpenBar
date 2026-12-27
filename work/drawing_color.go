@@ -45,7 +45,7 @@ func (a *application) drawingColorControl(t *ui.Theme, k palette, key string, cu
 			a.cell.repaintData()
 		}
 	}
-	button := ui.ButtonBase().Key(key).Label(lang.T(key)).Style(s.Width(28), s.Height(28), s.Padding(4), s.Radius(4), s.NoShrink(true), s.AlignSelf(s.Start), s.Cursor(s.CursorPointer), s.Hover(s.Background(k.hover))).
+	button := touchButton().Key(key).Label(lang.T(key)).Style(s.Width(28), s.Height(28), s.Padding(4), s.Radius(4), s.NoShrink(true), s.AlignSelf(s.Start), s.Cursor(s.CursorPointer), s.Hover(s.Background(k.hover))).
 		OnClick(func() { open.Set(!open.Peek()) })
 	if !pen { // a color like the panel's own still shows where it is
 		button.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -93,7 +93,7 @@ func (a *application) drawingColorControl(t *ui.Theme, k palette, key string, cu
 						drawingColorSwatch(t, color, drawingRGB(s.Color(h)), choose)
 					}
 				})
-				ui.ButtonBase().Key(key+"-custom").Label(lang.T("自定义颜色")).Tooltip(lang.T("自定义颜色")).
+				touchButton().Key(key+"-custom").Label(lang.T("自定义颜色")).Tooltip(lang.T("自定义颜色")).
 					Style(s.Width(22), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(3), s.Cursor(s.CursorPointer), s.Hover(s.Background(k.hover))).
 					Children(func() { ui.Icon(plusIcon).Style(s.Width(18), s.Height(18), s.TextColor(t.Text)) }).
 					OnClick(func() {
@@ -140,7 +140,7 @@ func (a *application) drawingColorControl(t *ui.Theme, k palette, key string, cu
 
 func drawingColorSwatch(t *ui.Theme, selected *ui.Signal[s.Color], c s.Color, choose func(s.Color)) {
 	label := drawingColorHex(c)
-	b := ui.ButtonBase().Label(label).Tooltip(label).Checked(func() bool {
+	b := touchButton().Label(label).Tooltip(label).Checked(func() bool {
 		return drawingRGB(selected.Get()) == c
 	}).Style(s.Width(22), s.Height(22), s.Radius(2), s.Background(c), s.Cursor(s.CursorPointer)).
 		OnClick(func() { choose(c.Alpha(float32(selected.Peek().A) / 255)) })

@@ -195,7 +195,7 @@ var languages = []option{{"", "跟随系统"}, {"zh-Hans", "简体中文"}, {"en
 
 // gearButton opens the settings.
 func (a *application) gearButton(t *ui.Theme, k palette) {
-	b := ui.ButtonBase().Key("gear").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(lang.T("图表设置")).Tooltip(lang.T("图表设置"))
+	b := touchButton().Key("gear").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(lang.T("图表设置")).Tooltip(lang.T("图表设置"))
 	b.Style(s.Hover(s.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(gearIcon).Style(s.Width(19), s.Height(19), s.TextColor(t.TextMuted))
@@ -215,14 +215,20 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 	page := modelValue(a, func() int { return a.page })
 	revision := modelValue(a, func() int { return a.settingsRevision })
 	wh := func() float32 { return min(680, c.Size().Get().Height-48) }
+	ww := func() float32 { return min(720, c.Size().Get().Width-16) }
 	dialogBase(&a.dialog, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(s.Width(720), s.Height(wh), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("图表设置"))
+		panel.Style(s.Width(ww), s.Height(wh), s.Radius(10), s.Background(k.bg), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{Y: 12, Blur: 40, Color: s.RGBA(0, 0, 0, 0.35)})).Label(lang.T("图表设置"))
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			dialogHeader(t, k, "设置", "关闭设置", func() { a.closeSettings(false) })
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Column().Style(s.Width(168), s.NoShrink(true), s.Height(s.Fill), s.Padding(4, 10, 0, 12), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.Width(func() float32 {
+					if c.Size().Get().Width < compactW {
+						return 108
+					}
+					return 168
+				}), s.NoShrink(true), s.Height(s.Fill), s.Padding(4, 10, 0, 12), s.Gap(2)).Children(func() {
 					ui.DynamicOn(page.Get, func(int) {
 						for i, pg := range settingsPages {
 							a.pageButton(t, k, i, pg.label, pg.icon)

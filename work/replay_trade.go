@@ -124,7 +124,7 @@ func (a *application) buildReplayTradeControls(t *ui.Theme, k palette, compact, 
 		padX = 6
 	}
 	orderBtn := func(key, label, tip string, col mygostyle.Color, side int) {
-		b := ui.ButtonBase().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(col.Alpha(0.45))).Label(label).Tooltip(tip)
+		b := touchButton().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(col.Alpha(0.45))).Label(label).Tooltip(tip)
 		b.Style(mygostyle.Background(col.Alpha(0.16)), mygostyle.Hover(mygostyle.Background(col.Alpha(0.28))))
 		b.Children(func() {
 			fixedText(ui.Span{Text: label, Style: mygostyle.Of(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.TextColor(col))})
@@ -137,7 +137,7 @@ func (a *application) buildReplayTradeControls(t *ui.Theme, k palette, compact, 
 
 	flatOff := len(r.sim.Positions) == 0
 	// Tight, it is its icon only, as the paper bar's 平仓 is.
-	flat := ui.ButtonBase().Key("replay-flat").Style(mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).
+	flat := touchButton().Key("replay-flat").Style(mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).
 		Label(lang.T("全部平仓")).Tooltip(lang.T("按当前回放收盘价平掉全部持仓；单笔平仓点图上持仓标签的 ×"))
 	if tight {
 		flat.Style(mygostyle.Width(26))
@@ -189,7 +189,7 @@ func (a *application) buildReplayTradeControls(t *ui.Theme, k palette, compact, 
 		}
 		pillCol = t.Text
 	}
-	pill := ui.ButtonBase().Key("replay-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	pill := touchButton().Key("replay-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("回放统计")).Tooltip(lang.T("查看模拟交易绩效与成交记录"))
 	if r.sim.ReportOpen {
 		pill.Style(mygostyle.Background(k.chosen), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.6)))
@@ -280,7 +280,7 @@ func (a *application) buildPaperReportDialog(t *ui.Theme, k palette) {
 	a.tradingModal("replay-report", func() { sim.ReportOpen = false }, func() bool { return sim.ReportOpen }, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(680), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T(title))
+		panel.Style(mygostyle.Width(func() float32 { return min(680, size.Get().Width-16) }), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T(title))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, title, "关闭交易统计", func() { sim.ReportOpen = false; a.publishUI() })
 			// The chart's market: the replay's, and that of a live trade from

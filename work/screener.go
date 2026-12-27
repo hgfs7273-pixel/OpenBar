@@ -652,7 +652,7 @@ func (a *application) screenerBody(t *ui.Theme, k palette) {
 		ui.Row().Key("scr-controls").Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(0, 24, 10, 24), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center)).Children(func() {
 			for _, iv := range screenerIntervals {
 				chosen := a.set.Screener.Interval == iv
-				b := ui.ButtonBase().Key("scr-iv-"+iv).Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(iv)
+				b := touchButton().Key("scr-iv-"+iv).Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(iv)
 				ink := t.TextMuted
 				switch {
 				case chosen:
@@ -674,7 +674,7 @@ func (a *application) screenerBody(t *ui.Theme, k palette) {
 					}
 				})
 			}
-			ref := ui.ButtonBase().Key("scr-refresh").Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Margin(0, 0, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).
+			ref := touchButton().Key("scr-refresh").Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Margin(0, 0, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).
 				Label(lang.T("刷新")).Tooltip(lang.T("重新扫描自选列表"))
 			ref.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 			ref.Children(func() {
@@ -701,7 +701,7 @@ func (a *application) screenerBody(t *ui.Theme, k palette) {
 					}
 				}
 				lbl := lang.T(f.label)
-				pill := ui.ButtonBase().Key("scr-filter-"+f.key).Style(mygostyle.Height(26), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(13), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lbl)
+				pill := touchButton().Key("scr-filter-"+f.key).Style(mygostyle.Height(26), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(13), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lbl)
 				ink, cntCol := t.TextMuted, k.muted
 				switch {
 				case chosen:

@@ -481,7 +481,7 @@ func (a *application) realAccountPill(t *ui.Theme, k palette, compact bool) {
 	} else if compact {
 		text = a.realMoneyShort()
 	}
-	b := ui.ButtonBase().Key("real-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("real-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("真实交易统计")).Tooltip(lang.T("查看真实账户持仓、成交与盈亏"))
 	if s.ReportOpen {
 		b.Style(mygostyle.Background(k.chosen), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.6)))
@@ -666,7 +666,7 @@ func (a *application) realOrderControls(t *ui.Theme, k palette, compact bool) {
 		col        mygostyle.Color
 		side       string
 	}{{"real-buy", lang.T("买入"), k.up, "buy"}, {"real-sell", lang.T("卖出"), k.down, "sell"}} {
-		b := ui.ButtonBase().Key(o.key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(o.col.Alpha(0.45))).Label(o.label).Disabled(modelValue(a, func() bool { return !a.realCanWrite() }))
+		b := touchButton().Key(o.key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(o.col.Alpha(0.45))).Label(o.label).Disabled(modelValue(a, func() bool { return !a.realCanWrite() }))
 		b.Style(mygostyle.Background(o.col.Alpha(0.16)), mygostyle.Hover(mygostyle.Background(o.col.Alpha(0.28))))
 		b.Children(func() {
 			fixedText(ui.Span{Text: o.label, Style: mygostyle.Of(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.TextColor(o.col))})
@@ -696,7 +696,7 @@ func (a *application) realOrderControls(t *ui.Theme, k palette, compact bool) {
 	}
 	// Icon-only: the word is kept as the label/tooltip for accessibility, but
 	// the bar shows just the eye so it takes a single button's width.
-	toggle := ui.ButtonBase().Key("real-tag-toggle").Style(mygostyle.Height(30), mygostyle.Width(30), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	toggle := touchButton().Key("real-tag-toggle").Style(mygostyle.Height(30), mygostyle.Width(30), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(tagLabel).Tooltip(tagTip)
 	toggle.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	toggle.Children(func() {
@@ -1047,7 +1047,7 @@ func (a *application) buildRealTradingOverlay(t *ui.Theme, k palette) {
 			} else if stopTag {
 				// The visible pill comes from drawRealStopTag. Keep an invisible
 				// hit area so clicking the price still opens the stop editor.
-				ui.ButtonBase().Key("real-level-label-"+level.Key).Style(mygostyle.Width(64), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(mygostyle.Transparent), mygostyle.BorderWidth(0), mygostyle.BorderColor(mygostyle.Transparent)).Disabled(s.Writing).OnClick(func() {
+				touchButton().Key("real-level-label-"+level.Key).Style(mygostyle.Width(64), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Background(mygostyle.Transparent), mygostyle.BorderWidth(0), mygostyle.BorderColor(mygostyle.Transparent)).Disabled(s.Writing).OnClick(func() {
 					defer a.publishUI()
 					if level.Kind == "preset" {
 						a.setPopup(&s.EntryStopsMenu, true)
@@ -1115,8 +1115,8 @@ func (a *application) realPositionTag(t *ui.Theme, k palette, level realLevel) {
 	if entry > 0 {
 		retPct = (mark - entry) / entry * map[bool]float64{true: 1, false: -1}[p.Side == "long"] * 100
 	}
-	left := ui.ButtonBase().Key("real-level-label-"+level.Key).Style(mygostyle.Height(22), mygostyle.Padding(0, 7, 0, 7), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(tint)).Label(lang.T("修改真实止盈止损")).Disabled(a.realTrade.Writing)
-	right := ui.ButtonBase().Key("real-level-pnl-"+level.Key).Style(mygostyle.Height(22), mygostyle.Padding(0, 7, 0, 7), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(k.field)).Label(lang.T("修改真实止盈止损")).Disabled(a.realTrade.Writing)
+	left := touchButton().Key("real-level-label-"+level.Key).Style(mygostyle.Height(22), mygostyle.Padding(0, 7, 0, 7), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(tint)).Label(lang.T("修改真实止盈止损")).Disabled(a.realTrade.Writing)
+	right := touchButton().Key("real-level-pnl-"+level.Key).Style(mygostyle.Height(22), mygostyle.Padding(0, 7, 0, 7), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(k.field)).Label(lang.T("修改真实止盈止损")).Disabled(a.realTrade.Writing)
 	left.Children(func() {
 		fixedText(ui.Span{Text: side + " " + a.commaPrice(p.Symbol, level.Price), Style: mygostyle.Of(mygostyle.FontSize(11), mygostyle.FontWeight(600), mygostyle.TextColor(ink))})
 	})
@@ -1488,10 +1488,11 @@ func (a *application) realConfirmation(t *ui.Theme, k palette) {
 func (a *application) realStopDialog(t *ui.Theme, k palette) {
 	s := &a.realTrade
 	position := *s.Editing
+	size := ui.Current().Size()
 	a.tradingModal("real-edit-stops", func() { s.Editing = nil }, func() bool { return s.Editing != nil }, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.5)))
 
-		panel.Style(mygostyle.Width(500), mygostyle.Height(330), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Label(lang.T("修改真实止盈止损"))
+		panel.Style(mygostyle.Width(func() float32 { return min(500, size.Get().Width-16) }), mygostyle.Height(330), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Label(lang.T("修改真实止盈止损"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "修改真实止盈止损", "关闭止盈止损", func() { s.Editing = nil; a.publishUI() })
 			ui.Column().Style(mygostyle.Grow(1), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 22), mygostyle.Gap(10)).Children(func() {

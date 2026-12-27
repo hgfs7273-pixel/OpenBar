@@ -1920,7 +1920,7 @@ func (a *application) autoManagerView(t *ui.Theme, k palette) {
 						full := tradingProfileLabel(profile)
 						// Same card rhythm as the exchange API account list: a
 						// bordered row, the account name, and what it trades.
-						row := ui.ButtonBase().Key("auto-add-account-"+id).Style(mygostyle.Direction(mygostyle.Vertical), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 10), mygostyle.Gap(2), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(full)
+						row := touchButton().Key("auto-add-account-"+id).Style(mygostyle.Direction(mygostyle.Vertical), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 10), mygostyle.Gap(2), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(full)
 						switch {
 						case id == selected:
 							row.Style(mygostyle.Background(k.chosen), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.5)))
@@ -1971,7 +1971,7 @@ func (a *application) autoManagerView(t *ui.Theme, k palette) {
 								}
 							}
 							chosen := strings.TrimSpace(a.autoAddInterval) == key
-							chip := ui.ButtonBase().Key("auto-add-iv-"+key).Style(mygostyle.Height(24), mygostyle.PaddingX(7), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("周期筛选 %s", label))
+							chip := touchButton().Key("auto-add-iv-"+key).Style(mygostyle.Height(24), mygostyle.PaddingX(7), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("周期筛选 %s", label))
 							ink := t.Text
 							switch {
 							case chosen:

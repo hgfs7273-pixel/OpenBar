@@ -708,7 +708,7 @@ func (a *application) marketMapEmpty() string {
 // mktPill is one choice of a row of them; label names it for the tests and
 // screen readers where its text alone repeats another row's.
 func mktPill(t *ui.Theme, k palette, key, text, label string, chosen bool, do func()) {
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Height(26), mygostyle.Padding(0, 9), mygostyle.Align(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1)).Label(label)
+	b := touchButton().Key(key).Style(mygostyle.Height(26), mygostyle.Padding(0, 9), mygostyle.Align(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1)).Label(label)
 	ink := t.TextMuted
 	if chosen {
 		b.Style(mygostyle.Background(k.chip), mygostyle.BorderColor(k.chip))

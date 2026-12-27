@@ -331,7 +331,7 @@ func (a *application) orderBookPanel(t *ui.Theme, k palette) {
 			if a.ob.Err != "" {
 				ui.Row().Key("ob-stale-err").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Padding(0, 10), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Background(k.field), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0)).Children(func() {
 					ui.Text(a.ob.Err).Style(mygostyle.FontSize(10.5), mygostyle.TextColor(k.down), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.SingleLine(true))
-					b := ui.ButtonBase().Key("ob-stale-retry").Style(mygostyle.Height(20), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("重试"))
+					b := touchButton().Key("ob-stale-retry").Style(mygostyle.Height(20), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("重试"))
 					b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 					b.Children(func() {
 						ui.Text(lang.T("重试")).Style(mygostyle.FontSize(10.5), mygostyle.TextColor(k.accent), mygostyle.SingleLine(true))
@@ -358,7 +358,7 @@ func (a *application) orderBookHeader(t *ui.Theme, k palette) {
 		ui.Text(a.orderBookSymbolName(a.symbol)).Style(mygostyle.FontSize(11.5), mygostyle.TextColor(t.TextMuted), mygostyle.Grow(1), mygostyle.MinWidth(0), mygostyle.SingleLine(true))
 
 		if market.SupportsDepth(a.symbol) {
-			ref := ui.ButtonBase().Key("ob-refresh").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("刷新盘口")).Tooltip(lang.T("刷新盘口"))
+			ref := touchButton().Key("ob-refresh").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("刷新盘口")).Tooltip(lang.T("刷新盘口"))
 			ref.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 			ref.Children(func() {
 				ui.Icon(refreshIcon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(t.TextMuted))
@@ -368,7 +368,7 @@ func (a *application) orderBookHeader(t *ui.Theme, k palette) {
 			})
 		}
 
-		cls := ui.ButtonBase().Key("ob-close").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("关闭盘口深度")).Tooltip(lang.T("关闭盘口深度"))
+		cls := touchButton().Key("ob-close").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("关闭盘口深度")).Tooltip(lang.T("关闭盘口深度"))
 		cls.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		cls.Children(func() {
 			ui.Icon(clearIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(t.TextMuted))

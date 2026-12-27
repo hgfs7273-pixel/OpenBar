@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 	_ "time/tzdata" // the zones the settings offer, on machines without Go
 
@@ -35,6 +36,11 @@ func main() {
 	bin := market.Binance{HTTP: &http.Client{Transport: tr, Timeout: 30 * time.Second}}
 	var win *mygo.Window
 	set := loadSettings(file)
+	if runtime.GOOS == "android" {
+		if _, err := os.Stat(file); file == "" || err != nil {
+			set.Chart.Watchlist, set.Chart.WatchFolded = "bottom", true
+		}
+	}
 	applyTheme(set.Chart.Theme)
 	// Goroutines can post before WhenReady below has made win (seen on
 	// Windows); WhenReady queues them until then and runs them after it.
@@ -152,8 +158,12 @@ func main() {
 	mygo.App.WhenReady(func() {
 		lang.Set(mygo.App.Locale())
 		a.setMenu()
+		width, height, minW, minH := 1320, 820, 960, 560
+		if runtime.GOOS == "android" {
+			width, height, minW, minH = 412, 915, 320, 480
+		}
 		win = mygo.NewWindow(mygo.WindowOptions{
-			Title: "OpenBar", Width: 1320, Height: 820, MinWidth: 960, MinHeight: 560, StateKey: "main",
+			Title: "OpenBar", Width: width, Height: height, MinWidth: minW, MinHeight: minH, StateKey: "main",
 			TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: tabBarHeight,
 			TrafficLightPosition: &mygo.Point{X: 13, Y: trafficLightY},
 			Content:              ui.View(a.render),

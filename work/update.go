@@ -320,7 +320,7 @@ func (a *application) updateBadge(t *ui.Theme, k palette) {
 		return
 	}
 	text := lang.F("新版本 %s", u.found.Version)
-	b := ui.ButtonBase().Key("update-badge").Style(s.Height(26), s.Padding(0, 10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(13), s.Cursor(s.CursorPointer), s.Background(k.chosen)).Label(text).Tooltip(lang.T("打开设置 › 关于，更新 OpenBar"))
+	b := touchButton().Key("update-badge").Style(s.Height(26), s.Padding(0, 10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(13), s.Cursor(s.CursorPointer), s.Background(k.chosen)).Label(text).Tooltip(lang.T("打开设置 › 关于，更新 OpenBar"))
 	b.Style(s.Hover(s.Background(k.hover)))
 	b.Children(func() {
 		ui.Text(text).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(k.accent), s.SingleLine(true))

@@ -795,7 +795,7 @@ func (a *application) watchBar(t *ui.Theme, k palette) {
 			}
 			return lang.T("默认自选")
 		}
-		b := ui.ButtonBase().Key("deck-menu").Style(mygostyle.Height(28), mygostyle.MinWidth(0), mygostyle.Shrink(1), mygostyle.Padding(0, 8, 0, 8), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+		b := touchButton().Key("deck-menu").Style(mygostyle.Height(28), mygostyle.MinWidth(0), mygostyle.Shrink(1), mygostyle.Padding(0, 8, 0, 8), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 			Label(lang.T("切换自选列表")).Tooltip(lang.T("切换自选列表，或新建自己分区的列表"))
 		b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		b.Children(func() {
@@ -813,7 +813,7 @@ func (a *application) watchBar(t *ui.Theme, k palette) {
 			})
 		})
 		barButton := func(key, label, tip string, icon *ui.SVG) ui.Element {
-			b := ui.ButtonBase().Key(key).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(tip)
+			b := touchButton().Key(key).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(tip)
 			b.Group().Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 			return b.Children(func() {
 				ui.Icon(icon).Style(mygostyle.Width(15), mygostyle.Height(15), mygostyle.TextColor(t.TextMuted), mygostyle.GroupHover(mygostyle.TextColor(t.Text)))
@@ -898,7 +898,7 @@ func (a *application) flagFilterButton(t *ui.Theme, k palette) {
 		return t.TextMuted
 	}
 	label := lang.T("按旗标筛选")
-	b := ui.ButtonBase().Key("flag-filter").Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+	b := touchButton().Key("flag-filter").Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 	b.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if filter.Get() != "" {
 			return mygostyle.Background(k.chosen)
@@ -1001,7 +1001,7 @@ func (a *application) watchDetail(t *ui.Theme, k palette) {
 				if !m.expanded {
 					label, angle = "展开商品详情", -90
 				}
-				b := ui.ButtonBase().Key("detail-fold").Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+				b := touchButton().Key("detail-fold").Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 					Label(lang.T(label)).Tooltip(lang.T(label))
 				b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 				b.Children(func() {

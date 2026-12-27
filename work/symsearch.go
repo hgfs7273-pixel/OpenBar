@@ -229,7 +229,7 @@ func (a *application) symbolFilters(t *ui.Theme, k palette, field ui.Element) {
 	ui.Row().Key("market-filters").Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Wrap(true), mygostyle.Padding(2, 28, 12, 28), mygostyle.Gap(6)).Children(func() {
 		category := func(key, label string) {
 			on := a.set.SearchKind == key
-			b := ui.ButtonBase().Key("category-"+key).Style(mygostyle.Height(34), mygostyle.Padding(0, 15, 0, 15), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(17), mygostyle.Cursor(mygostyle.CursorPointer)).
+			b := touchButton().Key("category-"+key).Style(mygostyle.Height(34), mygostyle.Padding(0, 15, 0, 15), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(17), mygostyle.Cursor(mygostyle.CursorPointer)).
 				Label(lang.T(label)).AccessSelected(on)
 			bg, ink := k.sel, t.Text
 			switch {
@@ -278,7 +278,7 @@ func (a *application) exchangeMenu(t *ui.Theme, k palette, field ui.Element) {
 			shown = lang.T(v.label)
 		}
 	}
-	b := ui.ButtonBase().Key("exchange-menu").Style(mygostyle.Height(34), mygostyle.Padding(0, 12, 0, 14), mygostyle.NoShrink(true), mygostyle.Radius(17), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("选择交易所"))
+	b := touchButton().Key("exchange-menu").Style(mygostyle.Height(34), mygostyle.Padding(0, 12, 0, 14), mygostyle.NoShrink(true), mygostyle.Radius(17), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("选择交易所"))
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	open := ui.NewSignal(false)
 	ui.Watch(open.Get, func(value, _ bool) { a.exMenu = value })
@@ -313,7 +313,7 @@ func (a *application) exchangeMenu(t *ui.Theme, k palette, field ui.Element) {
 				if key != "" {
 					name = lang.F("交易所：%s", lang.T(label))
 				}
-				r := ui.ButtonBase().Key("exchange-"+key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Padding(0, 10, 0, 10), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+				r := touchButton().Key("exchange-"+key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Padding(0, 10, 0, 10), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 					Label(name).AccessSelected(on)
 				r.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 				r.Children(func() {
@@ -494,7 +494,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 				}
 				ui.Show(func() bool { v := a.searchState().Get(); return v.query != "" || v.compose != "" }, func() {
 					// A filled disc, as a search field's: not the dialog's close beside it.
-					x := ui.ButtonBase().Key("clear").Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("清空搜索"))
+					x := touchButton().Key("clear").Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("清空搜索"))
 					disc := t.TextMuted.Alpha(0.45)
 					x.Group()
 					x.Children(func() {
@@ -506,7 +506,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 					})
 				})
 				ui.DynamicOn(filters.Get, func(searchFilter) { a.exchangeMenu(t, k, field) })
-				x := ui.ButtonBase().Key("pick-close").Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(closeLabel)
+				x := touchButton().Key("pick-close").Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(closeLabel)
 				x.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 				x.Children(func() {
 					ui.Icon(clearIcon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(t.TextMuted))
@@ -536,7 +536,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 							ui.Row().Key("cmp-pill-"+sym).Style(mygostyle.Height(26), mygostyle.Padding(0, 4, 0, 8), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(13), mygostyle.Background(k.field), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line)).Children(func() {
 								ui.Box().Style(mygostyle.Width(8), mygostyle.Height(8), mygostyle.Radius(4), mygostyle.NoShrink(true), mygostyle.Background(col))
 								ui.Text(name).Style(mygostyle.FontSize(12), mygostyle.FontWeight(500), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true))
-								x := ui.ButtonBase().Key("cmp-pill-del-"+sym).Style(mygostyle.Width(18), mygostyle.Height(18), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(9), mygostyle.Cursor(mygostyle.CursorPointer)).
+								x := touchButton().Key("cmp-pill-del-"+sym).Style(mygostyle.Width(18), mygostyle.Height(18), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(9), mygostyle.Cursor(mygostyle.CursorPointer)).
 									Label(lang.F("移除对比 %s", name)).Tooltip(lang.T("移除对比"))
 								x.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 								x.Children(func() {

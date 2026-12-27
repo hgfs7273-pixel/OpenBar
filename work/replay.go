@@ -716,7 +716,7 @@ func (a *application) replayIconButton(t *ui.Theme, k palette, key, label, tip s
 	if tight {
 		w = 26
 	}
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Width(w), mygostyle.Height(30), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(lang.T(label)).Tooltip(lang.T(tip))
+	b := touchButton().Key(key).Style(mygostyle.Width(w), mygostyle.Height(30), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6)).Label(lang.T(label)).Tooltip(lang.T(tip))
 	ink := t.Text
 	switch {
 	case off:
@@ -764,7 +764,7 @@ func (a *application) speedButton(t *ui.Theme, k palette, tight bool) {
 	if tight {
 		padX = 5
 	}
-	b := ui.ButtonBase().Key("replay-speed").Style(mygostyle.Height(30), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("replay-speed").Style(mygostyle.Height(30), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("回放速度")).Tooltip(lang.T("回放速度：每秒几根K线"))
 	switch {
 	case r.menu:

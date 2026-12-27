@@ -53,7 +53,7 @@ func popupButtonStyle(k palette, open func() bool) s.Attr {
 // chartTypeButton shows the chart type's icon, and a menu of them all.
 func (a *application) chartTypeButton(t *ui.Theme, k palette) {
 	st := &a.set.Chart
-	b := ui.ButtonBase().Key("chart-type").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 2, 0, 6), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
+	b := touchButton().Key("chart-type").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 2, 0, 6), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 		Label(lang.T("图表类型")).Tooltip(lang.T("图表类型"))
 	open := a.popup(&a.typeMenu)
 	b.Style(popupButtonStyle(k, open.Get))
@@ -113,7 +113,7 @@ func (a *application) currentWatchButton(t *ui.Theme, k palette) {
 		if watched {
 			label, icon, ink = lang.T("将当前品种移出自选"), starFillIcon, k.amber
 		}
-		b := ui.ButtonBase().Key("watch-current").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(label).Tooltip(a.tip(label, cmdWatch)).AccessSelected(watched)
+		b := touchButton().Key("watch-current").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(label).Tooltip(a.tip(label, cmdWatch)).AccessSelected(watched)
 		b.Group().Style(s.Hover(s.Background(k.hover)))
 		b.Children(func() {
 			ui.Icon(icon).Style(s.Width(15), s.Height(15), s.TextColor(ink))
@@ -127,7 +127,7 @@ func (a *application) currentWatchButton(t *ui.Theme, k palette) {
 // Technical Screener, Strategy Tester, Chart Notes, CSV Export, Local AI API)
 // without crowding the top bar.
 func (a *application) toolsButton(t *ui.Theme, k palette) {
-	b := ui.ButtonBase().Key("tools").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 4, 0, 2), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
+	b := touchButton().Key("tools").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 4, 0, 2), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 		Label(lang.T("工具")).Tooltip(lang.T("工具：盘口深度、技术扫描器、市场热力图、策略回测、交易笔记"))
 	open := a.popup(&a.toolsMenu)
 	active := modelValue(a, func() bool {
@@ -224,7 +224,7 @@ func (a *application) undoButtons(t *ui.Theme, k palette) {
 			{"undo", "撤销画线", withKey(lang.T("撤销画线"), keyUndo.keys[0].String()), undoIcon, len(a.undo) == 0, a.undoDrawings},
 			{"redo", "重做画线", lang.T("重做画线"), redoIcon, len(a.redo) == 0, a.redoDrawings},
 		} {
-			b := ui.ButtonBase().Key(o.key).Style(s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4)).Label(lang.T(o.label)).Tooltip(o.tip)
+			b := touchButton().Key(o.key).Style(s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4)).Label(lang.T(o.label)).Tooltip(o.tip)
 			ink := t.TextMuted
 			if o.none {
 				b.Disabled(true)
@@ -249,7 +249,7 @@ func (a *application) undoButtons(t *ui.Theme, k palette) {
 // snapshotButton, by the watchlist's, copies the chart as a picture or
 // saves it to a file, as TradingView's camera does.
 func (a *application) snapshotButton(t *ui.Theme, k palette) {
-	b := ui.ButtonBase().Key("snapshot").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Margin(0, 4, 0, 0), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).
+	b := touchButton().Key("snapshot").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Margin(0, 4, 0, 0), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).
 		Label(lang.T("图表截图")).Tooltip(lang.T("图表截图"))
 	open := a.popup(&a.shotMenu)
 	b.Style(popupButtonStyle(k, open.Get))

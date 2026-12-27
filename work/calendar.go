@@ -158,7 +158,7 @@ func (a *application) calendarDialog(t *ui.Theme, k palette) {
 	closeCal := func() { a.cal.Open = false; a.publishUI() }
 	dialogBase(&a.cal.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(720), mygostyle.Height(func() float32 { return min(680, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("财经日历"))
+		panel.Style(mygostyle.Width(func() float32 { return min(720, size.Get().Width-16) }), mygostyle.Height(func() float32 { return min(680, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("财经日历"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "财经日历", "关闭财经日历", closeCal)
 			ui.DynamicOn(modelValue(a, func() int { return a.cal.rev }).Get, func(int) { a.calendarBody(t, k) })

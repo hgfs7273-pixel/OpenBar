@@ -203,7 +203,7 @@ func (a *application) newsDialog(t *ui.Theme, k palette) {
 	closeNews := func() { a.news.Open = false; a.publishUI() }
 	dialogBase(&a.news.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(640), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("品种新闻"))
+		panel.Style(mygostyle.Width(func() float32 { return min(640, size.Get().Width-16) }), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("品种新闻"))
 		// The chart's market changed by any means, the list follows it.
 		ui.Watch(modelValue(a, func() string { return a.symbol }).Get, func(_, _ string) { a.refreshNews(false) })
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
@@ -229,7 +229,7 @@ func (a *application) newsBody(t *ui.Theme, k palette) {
 	// its news here.
 	ui.Row().Key("news-markets").Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(0, 20, 10, 20), mygostyle.Gap(6), mygostyle.Wrap(true)).Children(func() {
 		for _, sym := range a.set.Watch[:min(len(a.set.Watch), 10)] {
-			b := ui.ButtonBase().Key("news-sym-"+sym).Style(mygostyle.Height(24), mygostyle.Padding(0, 8), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("切换到 %s", a.alertName(sym)))
+			b := touchButton().Key("news-sym-"+sym).Style(mygostyle.Height(24), mygostyle.Padding(0, 8), mygostyle.Radius(12), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("切换到 %s", a.alertName(sym)))
 			ink := t.TextMuted
 			if sym == a.symbol {
 				b.Style(mygostyle.Background(k.chosen))

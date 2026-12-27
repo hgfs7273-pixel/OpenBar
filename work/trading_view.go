@@ -1098,7 +1098,7 @@ type tradeOption struct{ id, label string }
 func tradeSegments(t *ui.Theme, k palette, key string, opts []tradeOption, cur string, off bool, choose func(string)) {
 	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Padding(2), mygostyle.Gap(2), mygostyle.Radius(7), mygostyle.Background(k.field)).Children(func() {
 		for _, o := range opts {
-			b := ui.ButtonBase().Key(key+"-"+o.id).Style(mygostyle.Height(28), mygostyle.Padding(0, 14, 0, 14), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(5)).Label(o.label)
+			b := touchButton().Key(key+"-"+o.id).Style(mygostyle.Height(28), mygostyle.Padding(0, 14, 0, 14), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(5)).Label(o.label)
 			ink, weight := t.TextMuted, 500
 			switch {
 			case off:
@@ -1140,7 +1140,7 @@ func tradeChoiceLabel(button ui.Element, label string, size float32, weight int,
 
 // tradeTab is one of the dialog's pages, underlined when shown.
 func tradeTab(t *ui.Theme, k palette, key, label string, chosen, off bool) ui.Element {
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Height(38), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(label)
+	b := touchButton().Key(key).Style(mygostyle.Height(38), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center)).Label(label)
 	ink, weight := t.TextMuted, 500
 	switch {
 	case off:
@@ -1337,7 +1337,7 @@ func (a *application) tradeConfigView(t *ui.Theme, k palette) {
 // tradeAccountRow is a saved account in the list: its name, what it trades
 // and the default's badge. It answers a click.
 func (a *application) tradeAccountRow(t *ui.Theme, k palette, p trading.Config, chosen, isDefault bool) ui.Element {
-	row := ui.ButtonBase().Key("trade-profile-"+trading.ProfileID(p)).Style(mygostyle.Direction(mygostyle.Vertical), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 10), mygostyle.Gap(2), mygostyle.Radius(6)).
+	row := touchButton().Key("trade-profile-"+trading.ProfileID(p)).Style(mygostyle.Direction(mygostyle.Vertical), mygostyle.Width(mygostyle.Fill), mygostyle.Padding(8, 10), mygostyle.Gap(2), mygostyle.Radius(6)).
 		Label(tradingProfileLabel(p))
 	switch {
 	case chosen:

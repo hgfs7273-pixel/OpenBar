@@ -170,7 +170,7 @@ func (a *application) notesDialog(t *ui.Theme, k palette) {
 	dialogBase(&a.notesOpen, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(640), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("交易笔记"))
+		panel.Style(mygostyle.Width(func() float32 { return min(640, size.Get().Width-16) }), mygostyle.Height(func() float32 { return min(640, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("交易笔记"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "交易笔记", "关闭笔记", func() { a.notesOpen = false; a.publishUI() })
 
@@ -244,7 +244,7 @@ func (a *application) notesDialog(t *ui.Theme, k palette) {
 
 func (a *application) notesFilterPill(t *ui.Theme, k palette, key, label string, count int, chosen bool, onClick func()) {
 	lbl := lang.T(label)
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Height(26), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(13), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lbl)
+	b := touchButton().Key(key).Style(mygostyle.Height(26), mygostyle.Padding(0, 10, 0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(13), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lbl)
 	ink, cntCol := t.TextMuted, k.muted
 	switch {
 	case chosen:
@@ -300,7 +300,7 @@ func (a *application) noteRow(t *ui.Theme, k palette, e noteEntry) {
 				pill("AI", k.accent, 18)
 			}
 			ui.Box().Style(mygostyle.Grow(1))
-			del := ui.ButtonBase().Key("note-del-"+id).Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+			del := touchButton().Key("note-del-"+id).Style(mygostyle.Width(26), mygostyle.Height(26), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 				Label(lang.T("删除笔记")).Tooltip(lang.T("删除笔记"))
 			del.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 			del.Children(func() {

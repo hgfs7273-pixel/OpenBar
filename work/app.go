@@ -103,6 +103,7 @@ type application struct {
 	symSearch, symShown, symSearchCompare bool
 	exMenu                                bool    // the symbol search's menu of exchanges is open
 	winW                                  float32 // the window's width in the content's DIPs, as the last frame had it
+	compact                               bool    // the window is narrow as a phone's
 	watchBand                             ui.Rect // the watchlist's band under the charts, as the last frame had it
 	clock                                 int64   // Binance's clock minus this machine's, ms
 

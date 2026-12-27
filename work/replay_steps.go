@@ -219,7 +219,7 @@ func (a *application) stepButton(t *ui.Theme, k palette, tight bool) {
 	if tight {
 		padX = 5
 	}
-	b := ui.ButtonBase().Key("replay-step-size").Style(mygostyle.Height(30), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("replay-step-size").Style(mygostyle.Height(30), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("步进周期")).Tooltip(lang.T("每步走多长：可以比图表周期小，一根 K 线在回放里一点点长出来"))
 	switch {
 	case r.stepMenu:

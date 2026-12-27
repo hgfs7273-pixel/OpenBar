@@ -494,7 +494,7 @@ func (a *application) legendFold(t *ui.Theme, k palette, n int) {
 	if a.indCollapsed {
 		label, angle = "展开指标", 90
 	}
-	b := ui.ButtonBase().Key("ind-fold").Style(mygostyle.AlignSelf(mygostyle.Start), mygostyle.Height(20), mygostyle.Padding(0, 5, 0, 5), mygostyle.Gap(4), mygostyle.Margin(0, 0, 0, 4), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(a.set.Chart.Background.or(k.bg).Alpha(0.85)), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(label))
+	b := touchButton().Key("ind-fold").Style(mygostyle.AlignSelf(mygostyle.Start), mygostyle.Height(20), mygostyle.Padding(0, 5, 0, 5), mygostyle.Gap(4), mygostyle.Margin(0, 0, 0, 4), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Background(a.set.Chart.Background.or(k.bg).Alpha(0.85)), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(label))
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(chevronIcon).Style(mygostyle.Width(11), mygostyle.Height(11), mygostyle.TextColor(t.TextMuted), mygostyle.Rotate(angle))
@@ -540,7 +540,7 @@ func (cl *cell) legendHover(row ui.Element, key string) *ui.Signal[bool] {
 
 func legendButton(t *ui.Theme, k palette, key, label string, icon *ui.SVG) ui.Element {
 	label = lang.T(label)
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Width(22), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+	b := touchButton().Key(key).Style(mygostyle.Width(22), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	return b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(15), mygostyle.Height(15), mygostyle.TextColor(t.TextMuted))
@@ -641,7 +641,7 @@ func dialogHeader(t *ui.Theme, k palette, title, closeLabel string, close func()
 	}
 	h.Children(func() {
 		ui.Text(lang.T(title)).Style(mygostyle.FontSize(18), mygostyle.FontWeight(600), mygostyle.Grow(1))
-		x := ui.ButtonBase().Key(closeLabel).Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(closeLabel))
+		x := touchButton().Key(closeLabel).Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(closeLabel))
 		x.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		x.Children(func() {
 			ui.Icon(clearIcon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(t.TextMuted))
@@ -792,7 +792,7 @@ func (a *application) indicatorsDialog(t *ui.Theme, k palette) {
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Padding(22, 20, 0, 28), mygostyle.Align(mygostyle.Center)).Children(func() {
 				ui.Text(lang.T("指标")).Style(mygostyle.FontSize(22), mygostyle.FontWeight(700), mygostyle.Grow(1), mygostyle.SingleLine(true))
-				x := ui.ButtonBase().Key("关闭指标列表").Style(mygostyle.Width(34), mygostyle.Height(34), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("关闭指标列表"))
+				x := touchButton().Key("关闭指标列表").Style(mygostyle.Width(34), mygostyle.Height(34), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("关闭指标列表"))
 				x.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 				x.Children(func() {
 					ui.Icon(clearIcon).Style(mygostyle.Width(16), mygostyle.Height(16), mygostyle.TextColor(t.TextMuted))
@@ -881,7 +881,7 @@ func (a *application) indNavGroup(t *ui.Theme, label string) {
 // indNavItem is a page in the sidebar; picking one leaves the search.
 func (a *application) indNavItem(t *ui.Theme, k palette, page string, searching bool) {
 	on := a.indPage == page && !searching
-	b := ui.ButtonBase().Key("ind-page-"+page).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Padding(0, 12, 0, 12), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(page)).AccessSelected(on)
+	b := touchButton().Key("ind-page-"+page).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Padding(0, 12, 0, 12), mygostyle.Radius(8), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(page)).AccessSelected(on)
 	switch {
 	case on:
 		b.Style(mygostyle.Background(k.sel))
@@ -1021,7 +1021,7 @@ func (a *application) kindRow(t *ui.Theme, k palette, kind *indKind, selected, m
 			if fav {
 				label, icon, ink = lang.F("取消收藏 %s", listName), starFillIcon, k.amber
 			}
-			st := ui.ButtonBase().Key("fav-"+kind.key).Style(mygostyle.Width(indStarW), mygostyle.Height(indStarW), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+			st := touchButton().Key("fav-"+kind.key).Style(mygostyle.Width(indStarW), mygostyle.Height(indStarW), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 			if !fav {
 				st.Group()
 			}
@@ -1181,7 +1181,7 @@ func (a *application) indicatorDialog(t *ui.Theme, k palette) {
 			return max(0, h)
 		}
 
-		panel.Style(mygostyle.Width(540), mygostyle.MaxHeight(height), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.F("%s 设置", kind.short))
+		panel.Style(mygostyle.Width(func() float32 { return min(540, size.Get().Width-16) }), mygostyle.MaxHeight(height), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.F("%s 设置", kind.short))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, kind.short+" · "+lang.T(kind.name), "关闭指标设置", func() { a.closeIndicator(false) })
 			shown := make([]string, len(indTabs))
@@ -1738,7 +1738,7 @@ var strokedStyles = []int{pine.StyleLine, pine.StyleLineBr, pine.StyleStep, pine
 // set takes the one clicked.
 func widthButtons(t *ui.Theme, k palette, key string, cur float64, set func(float64)) {
 	for _, w := range []float64{1, 2, 3, 4} {
-		b := ui.ButtonBase().Key(fmt.Sprintf("%s-%g", key, w)).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+		b := touchButton().Key(fmt.Sprintf("%s-%g", key, w)).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 			Label(lang.F("线宽 %g", w)).Tooltip(lang.F("线宽 %g", w))
 		switch {
 		case cur == w:

@@ -35,7 +35,7 @@ func (a *application) intervalBar(t *ui.Theme, k palette) {
 			})
 		})
 	}
-	b := ui.ButtonBase().Key("iv-menu").Style(mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("iv-menu").Style(mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("切换周期")).Tooltip(lang.T("切换周期，也可以在图表上直接打数字，如 5、240、2d"))
 	if row {
 		b.Style(mygostyle.Width(22), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Margin(0, 6, 0, 2))
@@ -158,7 +158,7 @@ func (a *application) newInterval() {
 // finds the menu's row alone.
 func (a *application) intervalChip(t *ui.Theme, k palette, iv interval) {
 	chosen := iv.key == a.interval
-	b := ui.ButtonBase().Key("iv-bar-"+iv.key).Style(mygostyle.Height(28), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("iv-bar-"+iv.key).Style(mygostyle.Height(28), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.F("顶栏周期 %s", iv.name())).Tooltip(iv.name())
 	// No band: the bar size shown is dark and bold, the others grey, darkening
 	// under the pointer.
@@ -210,7 +210,7 @@ func (a *application) intervalRow(t *ui.Theme, k palette, iv interval) {
 		if starred {
 			label, icon, ink = lang.F("把%s从顶栏移除", iv.name()), starFillIcon, k.amber
 		}
-		star = ui.ButtonBase().Key("iv-star-"+iv.key).Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+		star = touchButton().Key("iv-star-"+iv.key).Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 		star.Group().Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		star.Children(func() {
 			ui.Icon(icon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(ink), mygostyle.GroupHover(mygostyle.TextColor(k.amber)))
@@ -219,7 +219,7 @@ func (a *application) intervalRow(t *ui.Theme, k palette, iv interval) {
 			return
 		}
 		label = lang.F("删除自定义周期%s", iv.name())
-		drop = ui.ButtonBase().Key("iv-drop-"+iv.key).Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+		drop = touchButton().Key("iv-drop-"+iv.key).Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 		drop.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		drop.Children(func() {
 			ui.Icon(clearIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(t.TextMuted))

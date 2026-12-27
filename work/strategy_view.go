@@ -278,7 +278,7 @@ func (a *application) strategyPicker(t *ui.Theme, k palette, key, tip string, op
 	if e, ok := a.strategyEntryByID(currentID); ok && e.kind != nil {
 		label = lang.F("策略：%s", lang.T(e.kind.name))
 	}
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(tip).Tooltip(tip)
+	b := touchButton().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(tip).Tooltip(tip)
 	shown := a.tradePopup(open)
 	b.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if shown.Get() {
@@ -372,7 +372,7 @@ func (a *application) strategyLegendPill(t *ui.Theme, k palette, id int64, kind 
 		tint, ink = k.muted, t.TextMuted
 	}
 	pillText := lang.F("回测 %s (%d笔)", pctText(res.NetProfitPct, 1), res.TotalTrades)
-	b := ui.ButtonBase().Key(fmt.Sprintf("strat-pill-%d", id)).Style(mygostyle.Height(19), mygostyle.Padding(0, 6, 0, 6), mygostyle.Margin(0, 4, 0, 0), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(tint.Alpha(0.45))).Label(lang.F("%s 策略回测", kind.short)).Tooltip(a.tip(lang.T("打开策略回测报告"), cmdStrategy))
+	b := touchButton().Key(fmt.Sprintf("strat-pill-%d", id)).Style(mygostyle.Height(19), mygostyle.Padding(0, 6, 0, 6), mygostyle.Margin(0, 4, 0, 0), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(tint.Alpha(0.45))).Label(lang.F("%s 策略回测", kind.short)).Tooltip(a.tip(lang.T("打开策略回测报告"), cmdStrategy))
 
 	b.Style(mygostyle.Background(tint.Alpha(0.14)), mygostyle.Hover(mygostyle.Background(tint.Alpha(0.24))))
 	b.Children(func() {
@@ -481,7 +481,7 @@ func (a *application) strategyDialog(t *ui.Theme, k palette) {
 								for _, e := range entries {
 									sel := e.ind.ID == active.ind.ID
 									eid := e.ind.ID
-									tab := ui.ButtonBase().Key(fmt.Sprintf("strat-tab-%d", eid)).Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(e.kind.name))
+									tab := touchButton().Key(fmt.Sprintf("strat-tab-%d", eid)).Style(mygostyle.Height(28), mygostyle.Padding(0, 10, 0, 10), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(e.kind.name))
 									ink := t.TextMuted
 									switch {
 									case sel:

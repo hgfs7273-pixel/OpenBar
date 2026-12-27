@@ -327,7 +327,7 @@ func (a *application) paperAccountPill(t *ui.Theme, k palette, compact bool) {
 	case compact:
 		text = formatWholeUSD(st.Equity)
 	}
-	b := ui.ButtonBase().Key("paper-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("paper-stats").Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("模拟交易统计")).Tooltip(lang.T("查看模拟交易绩效与成交记录"))
 	if acct.ReportOpen {
 		b.Style(mygostyle.Background(k.chosen), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.accent.Alpha(0.6)))
@@ -354,7 +354,7 @@ func (a *application) tradePopup(open *bool) *ui.Signal[bool] {
 // paperMenuButton is a button of the bar opening a menu: prepare runs as it
 // opens.
 func (a *application) paperMenuButton[V ui.StringValue](t *ui.Theme, k palette, key string, text V, tip string, open *bool, prepare, menu func()) {
-	b := ui.ButtonBase().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(tip).Tooltip(tip)
+	b := touchButton().Key(key).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(tip).Tooltip(tip)
 	shown := a.tradePopup(open)
 	b.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if shown.Get() {
@@ -377,7 +377,7 @@ func (a *application) paperMenuButton[V ui.StringValue](t *ui.Theme, k palette, 
 
 // paperChoice is a row of a menu of the bar's, checked when chosen.
 func paperChoice(t *ui.Theme, k palette, key, text string, chosen, off bool) ui.Element {
-	row := ui.ButtonBase().Disabled(off).Key(key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(28), mygostyle.Padding(0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4)).Label(text)
+	row := touchButton().Disabled(off).Key(key).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(28), mygostyle.Padding(0, 10), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4)).Label(text)
 	ink := t.Text
 	switch {
 	case off:
@@ -470,7 +470,7 @@ func (a *application) paperOrderControls(t *ui.Theme, k palette, compact bool) {
 		col        mygostyle.Color
 		side       int
 	}{{"paper-buy", "买入", k.up, 1}, {"paper-sell", "卖出", k.down, -1}} {
-		b := ui.ButtonBase().Key(o.key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(o.col.Alpha(0.45))).Label(lang.T(o.label))
+		b := touchButton().Key(o.key).Style(mygostyle.Height(28), mygostyle.Padding(0, padX, 0, padX), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(o.col.Alpha(0.45))).Label(lang.T(o.label))
 		b.Style(mygostyle.Background(o.col.Alpha(0.16)), mygostyle.Hover(mygostyle.Background(o.col.Alpha(0.28))))
 		b.Children(func() {
 			fixedText(ui.Span{Text: lang.T(o.label), Style: mygostyle.Of(mygostyle.FontSize(12.5), mygostyle.FontWeight(600), mygostyle.TextColor(o.col))})

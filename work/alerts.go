@@ -817,7 +817,7 @@ func (a *application) alertsDialog(t *ui.Theme, k palette) {
 	dialogBase(&a.alertsOpen, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
 
-		panel.Style(mygostyle.Width(660), mygostyle.Height(func() float32 { return min(720, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("价格警报"))
+		panel.Style(mygostyle.Width(func() float32 { return min(660, size.Get().Width-16) }), mygostyle.Height(func() float32 { return min(720, size.Get().Height-48) })).Style(mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("价格警报"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "价格警报", "关闭警报", func() { a.alertsOpen = false; a.publishUI() })
 			type formMode struct {
@@ -1286,7 +1286,7 @@ func (a *application) alertRow(t *ui.Theme, k palette, al priceAlert) {
 				return as
 			})
 		})
-		del := ui.ButtonBase().Key("alert-del-"+id).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+		del := touchButton().Key("alert-del-"+id).Style(mygostyle.Width(28), mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 			Label(lang.T("删除警报")).Tooltip(lang.T("删除警报"))
 		del.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		del.Children(func() {
@@ -1318,7 +1318,7 @@ func (a *application) plusButton(k palette) func(float32, float32, bool) {
 	cl := a.cell
 	plot, hover, open := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	y := ui.NewSignal(float32(0))
-	b := ui.ButtonBase().Key("price-plus").Group().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+4), mygostyle.Top(0), ui.LivePose(func() mygostyle.Transform { return mygostyle.Transform{Y: y.Get()} }), mygostyle.Width(size), mygostyle.Height(size), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(size/2), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Background(func() mygostyle.Color {
+	b := touchButton().Key("price-plus").Group().Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+4), mygostyle.Top(0), ui.LivePose(func() mygostyle.Transform { return mygostyle.Transform{Y: y.Get()} }), mygostyle.Width(size), mygostyle.Height(size), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(size/2), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Background(func() mygostyle.Color {
 		if open.Get() {
 			return k.label
 		}

@@ -72,10 +72,10 @@ func (a *application) bottomBar(t *ui.Theme, k palette) {
 			font := mygostyle.Of(mygostyle.FontSize(12.5), mygostyle.FontWeight(500))
 			used += c.ShapeText(text, font, 0).Width + 18
 			required := used
-			ui.ButtonBase().Key("range-"+preset.key).Label(text).Style(mygostyle.Height(22), mygostyle.Padding(0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text)), mygostyle.Collapse(func() bool { width := row.Size().Get().Width; return width > 0 && width < required+clockWidth.Get() })).Children(func() { ui.Text(text).Style(font, mygostyle.SingleLine(true)) }).OnClick(func() { a.pickRange(preset) })
+			touchButton().Key("range-"+preset.key).Label(text).Style(mygostyle.Height(22), mygostyle.Padding(0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text)), mygostyle.Collapse(func() bool { width := row.Size().Get().Width; return width > 0 && width < required+clockWidth.Get() })).Children(func() { ui.Text(text).Style(font, mygostyle.SingleLine(true)) }).OnClick(func() { a.pickRange(preset) })
 		}
 		ui.Box().Style(mygostyle.Width(1), mygostyle.Height(16), mygostyle.NoShrink(true), mygostyle.Margin(0, 6), mygostyle.Background(k.line))
-		g := ui.ButtonBase().Key("goto-date").Style(mygostyle.Width(26), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))).Label(lang.T("转到日期")).Tooltip(a.tip(lang.T("转到日期"), cmdGoto))
+		g := touchButton().Key("goto-date").Style(mygostyle.Width(26), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))).Label(lang.T("转到日期")).Tooltip(a.tip(lang.T("转到日期"), cmdGoto))
 		if a.gotoOpen {
 			g.Style(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))
 		}
@@ -294,7 +294,7 @@ func (a *application) clockLabel(now time.Time) string {
 func (a *application) clockButton(t *ui.Theme, k palette, zone *ui.Signal[string], width *ui.Memo[float32]) {
 	c := ui.Current()
 	open := ui.NewSignal(a.zoneMenu)
-	b := ui.ButtonBase().Key("clock").Label(lang.T("时区")).Tooltip(func() string { return lang.F("时区：%s", lang.T(labelOf(timeZones, zone.Get()))) }).Style(mygostyle.Width(width), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.hover)))
+	b := touchButton().Key("clock").Label(lang.T("时区")).Tooltip(func() string { return lang.F("时区：%s", lang.T(labelOf(timeZones, zone.Get()))) }).Style(mygostyle.Width(width), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if open.Get() {
 			return mygostyle.Background(k.chosen)

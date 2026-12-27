@@ -237,7 +237,7 @@ func (a *application) favButtons(t *ui.Theme, k palette, size, icon, tradeW floa
 		if !ok {
 			continue
 		}
-		b := ui.ButtonBase().Key("fav-"+kind).Style(s.Width(size), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(5), s.Cursor(s.CursorPointer)).
+		b := touchButton().Key("fav-"+kind).Style(s.Width(size), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(5), s.Cursor(s.CursorPointer)).
 			Label(lang.F("常用 %s", lang.T(tl.label))).Tooltip(lang.T(tl.label))
 		on := func() bool { return selected.Get() == kind }
 		b.Style(s.Hover(s.Background(k.hover)), s.When(on, s.Background(k.chosen)))
@@ -260,7 +260,7 @@ func (a *application) favButtons(t *ui.Theme, k palette, size, icon, tradeW floa
 	}
 	// The trading shortcut sits after the last drawing tool (the
 	// 空头盈亏比 button in the default layout), on the same bar.
-	trade := ui.ButtonBase().Key("fav-real-trade").Style(s.Width(tradeW), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(5), s.Cursor(s.CursorPointer)).Label(lang.T("交易")).Tooltip(lang.T("显示真实交易工具栏"))
+	trade := touchButton().Key("fav-real-trade").Style(s.Width(tradeW), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(5), s.Cursor(s.CursorPointer)).Label(lang.T("交易")).Tooltip(lang.T("显示真实交易工具栏"))
 	on := modelValue(a, func() bool { return a.realTrade.On })
 	trade.Style(s.Hover(s.Background(k.hover)), s.When(on, s.Background(k.chosen)))
 	ink := s.When(on, s.TextColor(k.accent))
@@ -290,7 +290,7 @@ func (a *application) toolWithStar(t *ui.Theme, k palette, tl drawTool) (b ui.El
 				a.toggleFav(tl.kind)
 			})
 		})
-		star := ui.ButtonBase().Key("star-"+tl.kind).Style(s.Position(s.Absolute), s.Top(-3), s.Right(-5), s.Width(16), s.Height(16), s.Align(s.Center), s.Justify(s.Center), s.Radius(8), s.Cursor(s.CursorPointer)).Label(label + " " + lang.T(tl.label)).Tooltip(label)
+		star := touchButton().Key("star-"+tl.kind).Style(s.Position(s.Absolute), s.Top(-3), s.Right(-5), s.Width(16), s.Height(16), s.Align(s.Center), s.Justify(s.Center), s.Radius(8), s.Cursor(s.CursorPointer)).Label(label + " " + lang.T(tl.label)).Tooltip(label)
 		star.Children(func() {
 			ui.Icon(icon).Style(s.Width(11), s.Height(11), s.TextColor(col))
 		})

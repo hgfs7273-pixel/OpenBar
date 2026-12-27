@@ -34,11 +34,15 @@ const (
 	notch          = 99  // DIPs a wheel notch scrolls on Windows: 3 lines of 33
 	zoomPerNotch   = 1.12
 	axisDrag       = 150 // DIPs dragged down the price axis to widen the prices e times
+	compactW       = 560 // windows narrower than this keep the watchlist under the chart
 )
 
 // The watchlist's columns of numbers.
 const priceColW, amountColW, pctColW = 84, 72, 56
 const watchRemovePad = 22
+
+// touchButton is ButtonBase with a little extra room around it for fingers.
+func touchButton() ui.Element { return ui.ButtonBase().Style(mygostyle.HitSlop(4)) }
 
 // panel is one of the panels under the toolbar: rounded at its top on the
 // strip's grey, what it draws kept inside.
@@ -136,8 +140,16 @@ func (a *application) render() {
 	region, paletteState := sk.region, sk.palette
 	a.foldSignal = ui.NewSignal(a.bar.fold)
 	a.legendLayout = ui.NewSignal(0)
+	compact := modelValue(a, func() bool { return a.compact })
 	watchCol := modelValue(a, a.watchWidth) // the watchlist's column, as wide as the window lets it be
-	ui.Watch(func() float32 { return c.Size().Get().Width }, func(w, _ float32) { a.winW = w; watchCol.Set(a.watchWidth()) })
+	ui.Watch(func() float32 { return c.Size().Get().Width }, func(w, _ float32) {
+		a.winW = w
+		if next := w > 0 && w < compactW; a.compact != next {
+			a.compact = next
+			a.publishUI()
+		}
+		watchCol.Set(a.watchWidth())
+	})
 	a.cell = a.activeCell()
 	a.syncBooks()
 	a.shortcuts()
@@ -146,7 +158,11 @@ func (a *application) render() {
 		watch                  string
 	}
 	panelState := modelValue(a, func() panels {
-		return panels{a.set.DrawTools, a.set.OrderBook, a.set.GEX, a.set.Chart.WatchFolded, a.set.Chart.Watchlist}
+		place := a.set.Chart.Watchlist
+		if a.compact && place == "" {
+			place = "bottom"
+		}
+		return panels{a.set.DrawTools, a.set.OrderBook, a.set.GEX, a.set.Chart.WatchFolded, place}
 	})
 	layoutState := modelValue(a, func() tabSelection {
 		return tabSelection{a.set.Tab, a.maxed, a.set.Layout}
@@ -164,13 +180,14 @@ func (a *application) render() {
 		})
 		region(func(t *ui.Theme, k palette) {
 			type toolbarSelection struct {
-				symbol [2]string
-				fold   int
+				symbol  [2]string
+				fold    int
+				compact bool
 			}
 			ui.DynamicOn(func() toolbarSelection {
-				return toolbarSelection{symbol.Get(), a.foldSignal.Get()}
-			}, func(_ toolbarSelection) {
-				a.toolbar(t, k)
+				return toolbarSelection{symbol.Get(), a.foldSignal.Get(), compact.Get()}
+			}, func(sel toolbarSelection) {
+				a.toolbar(t, k, sel.compact)
 			})
 		})
 		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Grow(1), mygostyle.MinHeight(0), mygostyle.Background(func() mygostyle.Color { return paletteState.Get().strip }), mygostyle.Gap(panelGap), mygostyle.Padding(panelGap, 0, 0, 0)).Children(func() {
@@ -326,32 +343,44 @@ type barFit struct {
 }
 
 // fit folds the bar as far as it needs to in room, and no further.
-func (b *barFit) fit(room float32) {
-	for b.fold < foldStarred && b.need[b.fold] > 0 && b.need[b.fold]+dragRoom > room {
+func (b *barFit) fit(room float32) { b.fitRoom(room, dragRoom) }
+
+// fitRoom is fit with drag the least left empty to drag the window by, which
+// a phone has no use for.
+func (b *barFit) fitRoom(room, drag float32) {
+	for b.fold < foldStarred && b.need[b.fold] > 0 && b.need[b.fold]+drag > room {
 		b.fold++
 	}
-	for b.fold > 0 && b.need[b.fold-1]+dragRoom <= room {
+	for b.fold > 0 && b.need[b.fold-1]+drag <= room {
 		b.fold--
 	}
 }
 
 // toolbar sits under the tabs, the title bar: the market, the bar sizes and
 // the stream's state.
-func (a *application) toolbar(t *ui.Theme, k palette) {
+func (a *application) toolbar(t *ui.Theme, k palette, compact bool) {
 	c := ui.Current()
-	a.bar.fit(a.winW)
+	drag := float32(dragRoom)
+	if compact {
+		drag = 4
+	}
+	a.bar.fitRoom(a.winW, drag)
 	var left, right ui.Element
 	ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(titleBarHeight), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Background(k.bg)).Children(func() {
 		// No name or logo: the room goes to the market.
 		left = ui.Row().Key("bar-left").Style(mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center))
-		left.Children(func() { a.toolbarLeft(t, k) })
+		left.Children(func() { a.toolbarLeft(t, k, compact) })
 		// The room to drag the window by: fit keeps dragRoom of it.
-		ui.Box().Style(mygostyle.Grow(1), mygostyle.Height(mygostyle.Fill)).DragWindow()
+		if !compact {
+			ui.Box().Style(mygostyle.Grow(1), mygostyle.Height(mygostyle.Fill)).DragWindow()
+		}
 		right = ui.Row().Key("bar-right").Style(mygostyle.Height(mygostyle.Fill), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center))
 		right.Children(func() {
-			ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
-			a.snapshotButton(t, k)
-			ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
+			if !compact {
+				ui.DynamicOn(modelValue(a, func() updateStage { return a.upd.stage }).Get, func(updateStage) { a.updateBadge(t, k) })
+				a.snapshotButton(t, k)
+				ui.DynamicOn(modelValue(a, func() string { return a.set.Chart.Watchlist }).Get, func(string) { a.watchButton(t, k) })
+			}
 			a.gearButton(t, k)
 			type streamStatus struct {
 				state  int
@@ -375,15 +404,15 @@ func (a *application) toolbar(t *ui.Theme, k palette) {
 			return
 		}
 		a.bar.need[fold] = s[1] + s[2]
-		a.bar.fit(s[0])
+		a.bar.fitRoom(s[0], drag)
 		a.bar.shown = a.bar.fold
 		a.foldSignal.Set(a.bar.fold)
 	})
 }
 
 // toolbarLeft is the top bar from the market to the undo and redo.
-func (a *application) toolbarLeft(t *ui.Theme, k palette) {
-	a.headline(t, k)
+func (a *application) toolbarLeft(t *ui.Theme, k palette, compact bool) {
+	a.headline(t, k, compact)
 	divider(k)
 	a.intervalBar(t, k)
 	divider(k)
@@ -409,9 +438,13 @@ func (a *application) toolbarLeft(t *ui.Theme, k palette) {
 	}
 	a.indicatorsButton(t, k)
 	a.alertsButton(t, k)
-	ui.DynamicOn(modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, len(a.live()) >= 2} }).Get, func([3]bool) { a.replayButton(t, k) })
+	if !compact {
+		ui.DynamicOn(modelValue(a, func() [3]bool { return [3]bool{a.replay.active, a.replay.picking, len(a.live()) >= 2} }).Get, func([3]bool) { a.replayButton(t, k) })
+	}
 	a.toolsButton(t, k)
-	a.layoutButton(t, k)
+	if !compact {
+		a.layoutButton(t, k)
+	}
 	if a.bar.fold < foldMore {
 		ui.DynamicOn(modelValue(a, func() [2]bool { return [2]bool{len(a.undo) > 0, len(a.redo) > 0} }).Get, func([2]bool) { a.undoButtons(t, k) })
 	}
@@ -483,7 +516,7 @@ func (a *application) fresherThanQuote(b market.Bar) bool {
 // opens the symbol search, the ⊕ beside it adds a market to compare with.
 // What it is, where it trades and its last price are in the chart's legend,
 // which says them once.
-func (a *application) headline(t *ui.Theme, k palette) {
+func (a *application) headline(t *ui.Theme, k palette, compact bool) {
 	base, _ := a.names(a.symbol)
 	// As wide as the longest of the tabs' names, in whole pixels: going from
 	// tab to tab moves nothing on the bar after it.
@@ -504,7 +537,10 @@ func (a *application) headline(t *ui.Theme, k palette) {
 		name.OnClick(func() {
 			a.openSymSearch("")
 		})
-		plus := ui.ButtonBase().Key("headline-compare").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("对比")).Tooltip(lang.T("对比或叠加品种"))
+		if compact {
+			return
+		}
+		plus := touchButton().Key("headline-compare").Style(mygostyle.Width(24), mygostyle.Height(24), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("对比")).Tooltip(lang.T("对比或叠加品种"))
 		ink := t.TextMuted
 		switch {
 		case a.symSearch && a.symSearchCompare || len(a.compares) > 0:
@@ -576,7 +612,7 @@ func (a *application) pairButtons(t *ui.Theme, k palette, cur bool, opts [2]pair
 			if folded && !chosen {
 				continue
 			}
-			b := ui.ButtonBase().Key("session-"+o.label).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4)).Label(o.label)
+			b := touchButton().Key("session-"+o.label).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4)).Label(o.label)
 			if off {
 				b.Disabled(true).Tooltip(offTip)
 			} else {
@@ -1195,7 +1231,7 @@ func (a *application) zoomBar(k palette, chart ui.Element, near *ui.Signal[bool]
 // zoomBarButton is one control of zoomBar: a chip with an icon, named on
 // hover.
 func (a *application) zoomBarButton(k palette, key, label string, icon *ui.SVG) ui.Element {
-	b := ui.ButtonBase().Key("zoom-"+key).Style(mygostyle.Width(zoomChip), mygostyle.Height(zoomChip), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(3), mygostyle.Background(k.chip), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(label))
+	b := touchButton().Key("zoom-"+key).Style(mygostyle.Width(zoomChip), mygostyle.Height(zoomChip), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(3), mygostyle.Background(k.chip), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(label))
 	b.Style(mygostyle.Hover(mygostyle.Background(k.chip.Mix(k.text, 0.1))))
 	return b.Children(func() {
 		ui.Icon(icon).Style(mygostyle.Width(13), mygostyle.Height(13), mygostyle.TextColor(k.text))
@@ -1204,7 +1240,7 @@ func (a *application) zoomBarButton(k palette, key, label string, icon *ui.SVG) 
 
 func cornerButton(k palette, text, tip string, on bool) ui.Element {
 	key, text := text, lang.T(text)
-	b := ui.ButtonBase().Key("corner-"+key).Style(mygostyle.Grow(1), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(text).Tooltip(lang.T(tip))
+	b := touchButton().Key("corner-"+key).Style(mygostyle.Grow(1), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(text).Tooltip(lang.T(tip))
 	col := k.muted
 	switch {
 	case on:
@@ -1576,7 +1612,7 @@ func (a *application) watchFoldButton(t *ui.Theme, k palette, folded, band bool)
 	if band {
 		w, h = 40, watchFoldW
 	}
-	b := ui.ButtonBase().Key("watch-fold").Style(mygostyle.Width(w), mygostyle.Height(h), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label))
+	b := touchButton().Key("watch-fold").Style(mygostyle.Width(w), mygostyle.Height(h), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(label))
 	b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Children(func() {
 		ui.Icon(chevronIcon).Style(mygostyle.Width(10), mygostyle.Height(10), mygostyle.TextColor(t.TextMuted), mygostyle.Rotate(angle))
@@ -1682,7 +1718,7 @@ var (
 // on the right, under the charts or nowhere, which it brings back from.
 func (a *application) watchButton(t *ui.Theme, k palette) {
 	st := &a.set.Chart
-	b := ui.ButtonBase().Key("watch-place").Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.NoShrink(true), mygostyle.Margin(0, 4, 0, 0), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("watch-place").Style(mygostyle.Width(32), mygostyle.Height(32), mygostyle.NoShrink(true), mygostyle.Margin(0, 4, 0, 0), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("自选列表的位置")).Tooltip(lang.T("自选列表：放在右边、下方，或者隐藏"))
 	open := a.popup(&a.watchMenu)
 	b.Style(popupButtonStyle(k, open.Get))
@@ -1920,7 +1956,7 @@ func (a *application) quoteRow(t *ui.Theme, k palette, sym string, nums []shownC
 		}
 		a.flagRibbon(k, sym, hovered)
 		ui.Show(hovered, func() {
-			remove := ui.ButtonBase().Key("watch-del-"+sym).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(2), mygostyle.Top((quoteRowH-20)/2), mygostyle.Width(18), mygostyle.Height(20), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("移出自选 %s", base)).Tooltip(lang.T("移出自选"))
+			remove := touchButton().Key("watch-del-"+sym).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(2), mygostyle.Top((quoteRowH-20)/2), mygostyle.Width(18), mygostyle.Height(20), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.F("移出自选 %s", base)).Tooltip(lang.T("移出自选"))
 			remove.Style(mygostyle.Hover(mygostyle.Background(k.chosen))).Group().OnClick(func() { a.unwatch(sym) }).Children(func() {
 				ui.Icon(clearIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(t.TextMuted), mygostyle.GroupHover(mygostyle.TextColor(t.Text)))
 			})
@@ -1941,7 +1977,7 @@ func (a *application) flagRibbon(k palette, sym string, hovered *ui.Signal[bool]
 			}
 			return lang.T("加红旗")
 		}
-		b := ui.ButtonBase().Key("flag-"+sym).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Top((quoteRowH-20)/2), mygostyle.Width(14), mygostyle.Height(20), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
+		b := touchButton().Key("flag-"+sym).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Top((quoteRowH-20)/2), mygostyle.Width(14), mygostyle.Height(20), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(label).Tooltip(label)
 		b.Group().OnClick(func() {
 			key := flagColors[0].key
 			if flag.Peek() != "" {
@@ -1974,7 +2010,7 @@ func (a *application) watchToggle(t *ui.Theme, k palette, sym string) ui.Element
 		}
 		return lang.T("加入自选")
 	}
-	b := ui.ButtonBase().Key("watch-toggle-"+sym).Style(mygostyle.Width(36), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(18), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.line.Alpha(0.6)))).Label(label).Tooltip(label)
+	b := touchButton().Key("watch-toggle-"+sym).Style(mygostyle.Width(36), mygostyle.Height(36), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(18), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.line.Alpha(0.6)))).Label(label).Tooltip(label)
 	return b.Children(func() {
 		ui.DynamicOn(on.Get, func(on bool) {
 			icon, col := plusIcon, t.Text

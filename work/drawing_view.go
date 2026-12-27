@@ -522,7 +522,7 @@ func (a *application) toolsToggle(t *ui.Theme, k palette) ui.Element {
 	if !shown {
 		tip, icon = "画图工具栏：展开", foldRightIcon
 	}
-	b := ui.ButtonBase().Key("tools-toggle").Style(s.Height(bottomBarH), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
+	b := touchButton().Key("tools-toggle").Style(s.Height(bottomBarH), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
 		Label(lang.T(tip)).Tooltip(lang.T(tip))
 	ink := t.TextMuted
 	b.Group().Style(s.Hover(s.Background(k.hover)))
@@ -695,7 +695,7 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 						if fav {
 							label, icon, scol = lang.T("从常用工具栏移除"), starFillIcon, s.Hex("#f0b90b")
 						}
-						star := ui.ButtonBase().Key(g.key+"-star-"+kind).Style(s.Width(24), s.Height(24), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
+						star := touchButton().Key(g.key+"-star-"+kind).Style(s.Width(24), s.Height(24), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 							Label(label + " " + lang.T(tl.label)).Tooltip(label)
 						star.Style(s.Hover(s.Background(k.hover)))
 						star.Children(func() {
@@ -719,7 +719,7 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 // cornerMore is the ◢ in the bottom right corner of a button of the
 // column, named label and explained by tip, opening its menu, open.
 func (a *application) cornerMore(t *ui.Theme, k palette, key, label, tip string, open *bool) ui.Element {
-	more := ui.ButtonBase().Key(key).Style(s.Position(s.Absolute), s.Right(-6), s.Bottom(-2), s.Width(14), s.Height(14), s.Align(s.Center), s.Justify(s.Center), s.Radius(3), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
+	more := touchButton().Key(key).Style(s.Position(s.Absolute), s.Right(-6), s.Bottom(-2), s.Width(14), s.Height(14), s.Align(s.Center), s.Justify(s.Center), s.Radius(3), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
 	col := t.TextMuted
 	more.Group().Style(s.Hover(s.Background(k.hover)))
 	if *open {
@@ -816,7 +816,7 @@ func (a *application) magnetButton(t *ui.Theme, k palette) {
 
 func toolButton(t *ui.Theme, k palette, key, tip string, icon *ui.SVG, on bool) ui.Element {
 	tip = lang.T(tip)
-	b := ui.ButtonBase().Key(key).Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(tip).Tooltip(tip)
+	b := touchButton().Key(key).Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(tip).Tooltip(tip)
 	col := t.Text
 	switch {
 	case on:
@@ -832,7 +832,7 @@ func toolButton(t *ui.Theme, k palette, key, tip string, icon *ui.SVG, on bool) 
 
 // barButton is an icon button of the drawing bar, named label, explained by tip.
 func barButton(t *ui.Theme, k palette, key, label, tip string, icon *ui.SVG, on bool) ui.Element {
-	b := ui.ButtonBase().Key(key).Style(s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
+	b := touchButton().Key(key).Style(s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
 	col := t.TextMuted
 	switch {
 	case on:

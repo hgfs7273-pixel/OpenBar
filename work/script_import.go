@@ -258,10 +258,11 @@ func (a *application) scriptImportDialog(t *ui.Theme, k palette) {
 	if !a.urlImport.Open {
 		return
 	}
+	size := ui.Current().Size()
 	closeIt := a.closeScriptImport
 	dialogBase(&a.urlImport.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(mygostyle.Background(mygostyle.RGBA(0, 0, 0, 0.45)))
-		panel.Style(mygostyle.Width(560), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("从 URL / Gist 导入"))
+		panel.Style(mygostyle.Width(func() float32 { return min(560, size.Get().Width-16) }), mygostyle.Radius(10), mygostyle.Background(k.bg), mygostyle.BorderWidth(1), mygostyle.BorderColor(k.line), mygostyle.Shadow(mygostyle.BoxShadow{Y: 12, Blur: 40, Color: mygostyle.RGBA(0, 0, 0, 0.35)})).Label(lang.T("从 URL / Gist 导入"))
 		ui.Column().Style(mygostyle.Width(mygostyle.Fill)).Children(func() {
 			dialogHeader(t, k, "从 URL / Gist 导入", "关闭导入", closeIt)
 			ui.DynamicOn(modelValue(a, func() int { return a.urlImport.rev }).Get, func(int) { a.scriptImportBody(t, k) })

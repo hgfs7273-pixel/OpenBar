@@ -270,7 +270,7 @@ func (a *application) gexHeader(t *ui.Theme, k palette, coin string, r gexReport
 		}
 		ui.Text(sub).Style(s.FontSize(11), s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		if coin != "" {
-			ref := ui.ButtonBase().Key("gex-refresh").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T("刷新期权数据")).Tooltip(lang.T("刷新期权数据"))
+			ref := touchButton().Key("gex-refresh").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T("刷新期权数据")).Tooltip(lang.T("刷新期权数据"))
 			ref.Style(s.Hover(s.Background(k.hover)))
 			ref.Children(func() {
 				ui.Icon(refreshIcon).Style(s.Width(13), s.Height(13), s.TextColor(t.TextMuted))
@@ -279,7 +279,7 @@ func (a *application) gexHeader(t *ui.Theme, k palette, coin string, r gexReport
 				a.refreshGEX()
 			})
 		}
-		cls := ui.ButtonBase().Key("gex-close").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T("关闭期权 Gamma")).Tooltip(lang.T("关闭期权 Gamma"))
+		cls := touchButton().Key("gex-close").Style(s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T("关闭期权 Gamma")).Tooltip(lang.T("关闭期权 Gamma"))
 		cls.Style(s.Hover(s.Background(k.hover)))
 		cls.Children(func() {
 			ui.Icon(clearIcon).Style(s.Width(12), s.Height(12), s.TextColor(t.TextMuted))
