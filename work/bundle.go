@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,24 +33,34 @@ type configBundle struct {
 
 const bundleApp, bundleVersion, bundleFile = "OpenBar", 1, "OpenBar-sync.json"
 
-// syncDelay is how long after a change the sync folder gets it, once for
-// the changes that come together; syncEvery how often it is looked at.
+// syncDelay is how long after a change the sync folder or Drive gets it,
+// once for the changes that come together; syncEvery how often the folder
+// is looked at, driveEvery how often Drive is checked in auto mode.
 var syncDelay, syncEvery = 2 * time.Second, 3 * time.Second
+var driveEvery = 10 * time.Second
 
 // syncer is the bundles' state: the dialogs asking for a file or a folder,
 // and the sync folder's.
 type syncer struct {
-	watching bool
-	folder   *syncFolder
-	saveFile func(name string, data []byte) (string, error) // where an export goes, "" for none
-	openFile func() ([]byte, error)                         // what to import, nil for none
-	pickDir  func() (string, error)                         // the sync folder, "" for none
-	pending  bool                                           // a push waits for syncDelay
-	reading  bool                                           // the folder's bundle is being read
-	mod      time.Time                                      // the folder's bundle as last read
-	sum      [32]byte                                       // what the folder and this machine last had alike
-	err      string                                         // why the folder does not sync
-	offer    *syncOffer                                     // a folder chosen that holds a bundle already
+	watching   bool
+	folder     *syncFolder
+	saveFile   func(name string, data []byte) (string, error) // where an export goes, "" for none
+	openFile   func() ([]byte, error)                         // what to import, nil for none
+	pickDir    func() (string, error)                         // the sync folder, "" for none
+	pending    bool                                           // a push waits for syncDelay
+	reading    bool                                           // the folder's bundle is being read
+	mod        time.Time                                      // the folder's bundle as last read
+	sum        [32]byte                                       // what the remote and this machine last had alike
+	err        string                                         // why sync does not work
+	offer      *syncOffer                                     // a folder or Drive chosen that holds a bundle already
+	driveHTTP  *http.Client                                   // Drive's HTTP client, nil for the app's
+	driveBusy  bool                                           // a Drive request is in flight
+	driveAgain bool                                           // a push came while Drive was busy
+	driveStop  chan struct{}                                  // the Drive poller's stop, nil when not polling
+	driveMod   time.Time                                      // the Drive file's modification time last seen
+	drive      *driveClient                                   // the Drive client, kept for its access token
+	driveFor   driveSettings                                  // the credentials drive was made for
+	applying   bool                                           // a remote bundle is being applied; no push for it
 }
 
 // syncFolder shares only the last observed timestamp with the polling goroutine.
@@ -63,9 +74,11 @@ type syncFolder struct {
 // syncOffer is a sync folder chosen that holds a bundle: whose setup to
 // keep, the folder's or this machine's, is the user's to say.
 type syncOffer struct {
-	dir string
-	b   configBundle
-	s   settings
+	dir   string
+	b     configBundle
+	s     settings
+	drive bool
+	mod   time.Time
 }
 
 // machineOwn is s with what is this machine's alone as from has it: the
@@ -80,6 +93,7 @@ func machineOwn(s, from settings) settings {
 	s.LocalAPI, s.LocalAPIPort = from.LocalAPI, from.LocalAPIPort
 	s.LocalAPIKey, s.AIScripts = from.LocalAPIKey, from.AIScripts
 	s.SyncDir, s.SyncAt = from.SyncDir, from.SyncAt
+	s.SyncProvider, s.SyncMode, s.Drive = from.SyncProvider, from.SyncMode, from.Drive
 	s.TradeNotify.Webhook = from.TradeNotify.Webhook
 	s.AutoTrade.SignalWebhook = from.AutoTrade.SignalWebhook
 	return s
@@ -282,10 +296,11 @@ func (a *application) chooseSyncDir(dir string) {
 			a.syncer.err = lang.F("文件夹里的 %s 读不出来：%s", bundleFile, err)
 			return
 		}
-		a.syncer.offer = &syncOffer{dir, b, s}
+		a.syncer.offer = &syncOffer{dir: dir, b: b, s: s}
 		return
 	}
-	a.set.SyncDir, a.set.SyncAt, a.syncer.sum = dir, time.Time{}, [32]byte{}
+	a.set.SyncProvider, a.set.SyncDir, a.set.SyncAt = "folder", dir, time.Time{}
+	a.syncer.sum, a.syncer.driveMod = [32]byte{}, time.Time{}
 	a.updateSyncWatch()
 	a.pushSync()
 }
@@ -298,8 +313,12 @@ func (a *application) settleOffer(theirs bool) {
 	if o == nil {
 		return
 	}
+	if o.drive {
+		a.settleDriveOffer(o, theirs)
+		return
+	}
 	if !theirs {
-		a.set.SyncDir, a.set.SyncAt, a.syncer.sum = o.dir, time.Time{}, [32]byte{}
+		a.set.SyncProvider, a.set.SyncDir, a.set.SyncAt, a.syncer.sum = "folder", o.dir, time.Time{}, [32]byte{}
 		a.updateSyncWatch()
 		a.pushSync()
 		return
@@ -314,22 +333,23 @@ func (a *application) settleOffer(theirs bool) {
 // synced keeps that the setup here is the bundle dir holds, saved at, which
 // a push then leaves alone.
 func (a *application) synced(dir string, at time.Time) {
-	a.set.SyncDir, a.set.SyncAt, a.syncer.err = dir, at, ""
+	a.set.SyncProvider, a.set.SyncDir, a.set.SyncAt, a.syncer.err = "folder", dir, at, ""
 	a.updateSyncWatch()
 	_, a.syncer.sum, _ = a.bundle(at)
 	a.save()
 }
 
 func (a *application) stopSync() {
-	a.set.SyncDir, a.set.SyncAt = "", time.Time{}
+	a.set.SyncDir, a.set.SyncAt, a.set.SyncProvider, a.set.Drive = "", time.Time{}, "", driveSettings{}
 	a.updateSyncWatch()
 	a.syncer.err, a.syncer.offer, a.syncer.sum, a.syncer.mod = "", nil, [32]byte{}, time.Time{}
+	a.syncer.driveMod, a.syncer.driveAgain = time.Time{}, false
 	a.save()
 }
 
 // pushSoon pushes the setup syncDelay after it changed.
 func (a *application) pushSoon() {
-	if a.set.SyncDir == "" || a.syncer.pending {
+	if a.syncer.applying || !a.syncActive() || a.set.syncMode() == "manual" || a.syncer.pending {
 		return
 	}
 	a.syncer.pending = true
@@ -344,6 +364,10 @@ func (a *application) pushSoon() {
 
 // pushSync writes the setup to the sync folder, unless the folder has it.
 func (a *application) pushSync() {
+	if a.set.syncProvider() == "drive" {
+		a.pushDrive()
+		return
+	}
 	if a.set.SyncDir == "" {
 		return
 	}
@@ -367,6 +391,9 @@ func (a *application) pushSync() {
 func (a *application) watchSync() {
 	a.syncer.watching = true
 	a.updateSyncWatch()
+	if a.set.syncProvider() == "drive" && a.driveConfigured() {
+		a.pullSync()
+	}
 }
 
 func (a *application) updateSyncWatch() {
@@ -374,15 +401,41 @@ func (a *application) updateSyncWatch() {
 	if !s.watching {
 		return
 	}
-	dir := a.set.SyncDir
-	if s.folder != nil && s.folder.dir != dir {
+	provider := a.set.syncProvider()
+	if s.folder != nil && (provider != "folder" || s.folder.dir != a.set.SyncDir) {
 		close(s.folder.stop)
 		s.folder = nil
 		s.mod = time.Time{}
 	}
-	if dir == "" {
+	wantDrive := provider == "drive" && a.driveConfigured() && a.set.syncMode() == "auto"
+	if s.driveStop != nil && !wantDrive {
+		close(s.driveStop)
+		s.driveStop = nil
+	}
+	if wantDrive && s.driveStop == nil {
+		stop := make(chan struct{})
+		s.driveStop = stop
+		go func() {
+			t := time.NewTicker(driveEvery)
+			defer t.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-t.C:
+					a.post(func() {
+						if s.driveStop == stop {
+							a.pullSync()
+						}
+					})
+				}
+			}
+		}()
+	}
+	if provider != "folder" || a.set.SyncDir == "" || a.set.syncMode() != "auto" {
 		return
 	}
+	dir := a.set.SyncDir
 	mod := s.mod
 	if s.folder != nil {
 		s.folder.mod.Store(&mod)
@@ -418,6 +471,10 @@ func (a *application) updateSyncWatch() {
 // synced; while the user is in the middle of something, it waits for the
 // next look. A bundle gone from the folder is written again.
 func (a *application) pullSync() {
+	if a.set.syncProvider() == "drive" {
+		a.pullDrive(false)
+		return
+	}
 	dir, seen := a.set.SyncDir, a.syncer.mod
 	if dir == "" || a.syncer.reading {
 		return

@@ -735,19 +735,29 @@ func (a *application) apiPage(t *ui.Theme, k palette) {
 	ui.Text(lang.T("允许后，AI 可以新建和改写你的 Pine 脚本。改写前的版本留在脚本文件夹的 backup 里；编译不过的不会保存；正在自动交易或往 Webhook 发信号的脚本不能改。以前添加过 OpenBar 的，要先删掉再用上面的命令重新添加。")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Padding(0, 0, 8, checkW))
 }
 
-// syncPage carries the setup to other machines: in a file exported and
-// imported, or through a folder they all sync.
-func (a *application) syncPage(t *ui.Theme, k palette) {
-	type folderStatus struct {
-		dir, message string
-		offer        *syncOffer
-		at           time.Time
-	}
-	status := modelValue(a, func() folderStatus { return folderStatus{a.set.SyncDir, a.syncer.err, a.syncer.offer, a.set.SyncAt} })
-	ui.DynamicOn(status.Get, func(folderStatus) { a.syncFolderControls(t, k) })
+// syncStatus is what the sync page shows; comparable for modelValue.
+type syncStatus struct {
+	provider, mode, dir, message string
+	offer                        *syncOffer
+	at                           time.Time
+	drive                        driveSettings
+	busy, active                 bool
 }
 
-func (a *application) syncFolderControls(t *ui.Theme, k palette) {
+// syncPage carries the setup to other machines: in a file exported and
+// imported, through a folder they all sync, or through Google Drive.
+func (a *application) syncPage(t *ui.Theme, k palette) {
+	status := modelValue(a, func() syncStatus {
+		return syncStatus{
+			provider: a.set.syncProvider(), mode: a.set.syncMode(), dir: a.set.SyncDir,
+			message: a.syncer.err, offer: a.syncer.offer, at: a.set.SyncAt, drive: a.set.Drive,
+			busy: a.syncer.driveBusy, active: a.syncActive(),
+		}
+	})
+	ui.DynamicOn(status.Get, func(st syncStatus) { a.syncControls(t, k, st) })
+}
+
+func (a *application) syncControls(t *ui.Theme, k palette, st syncStatus) {
 	section(t, "配置文件")
 	sectionNote(t, "自选、版面、指标模板、画线、警报、笔记和自己的指标脚本存成一个文件，在另一台电脑上导入。快期账号和本地接口留在这台电脑上。")
 	ui.Row().Style(s.Gap(8)).Children(func() {
@@ -761,10 +771,25 @@ func (a *application) syncFolderControls(t *ui.Theme, k palette) {
 		})
 	})
 
+	section(t, "同步方式")
+	sectionNote(t, "自动同步：启动时拉取一次，改动后上传，并定时检查另一台设备的改动。手动同步：只在按「立即同步」时读写。")
+	row("同步方式", func() {
+		if st.mode != "manual" {
+			ui.PrimaryButton(lang.T("自动同步")).Key("sync-auto").OnClick(func() { a.setSyncMode("auto") })
+		} else {
+			ui.Button(lang.T("自动同步")).Key("sync-auto").OnClick(func() { a.setSyncMode("auto") })
+		}
+		if st.mode == "manual" {
+			ui.PrimaryButton(lang.T("手动同步")).Key("sync-manual").OnClick(func() { a.setSyncMode("manual") })
+		} else {
+			ui.Button(lang.T("手动同步")).Key("sync-manual").OnClick(func() { a.setSyncMode("manual") })
+		}
+	})
+
 	section(t, "同步文件夹")
 	sectionNote(t, "每台电脑都选同一个由 iCloud 云盘、OneDrive、Dropbox 或 Syncthing 同步的文件夹：一台改了设置，别的电脑几秒后跟着变。不用账号，也不经过服务器。")
 	row("文件夹", func() {
-		dir := a.set.SyncDir
+		dir := st.dir
 		if dir == "" {
 			dir = lang.T("未设置")
 		}
@@ -780,13 +805,14 @@ func (a *application) syncFolderControls(t *ui.Theme, k palette) {
 				}
 			}
 		})
-		if a.set.SyncDir != "" {
+		if st.provider == "folder" && st.dir != "" {
+			ui.Button(lang.T("立即同步")).Key("folder-sync-now").OnClick(func() { a.syncNow() })
 			ui.Button(lang.T("停止同步")).OnClick(func() {
 				a.stopSync()
 			})
 		}
 	})
-	if o := a.syncer.offer; o != nil {
+	if o := st.offer; o != nil && !o.drive {
 		ui.Column().Style(s.Width(s.Fill), s.Margin(6, 0, 0, 0), s.Padding(10, 12), s.Gap(8), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line)).Children(func() {
 			ui.Text(lang.F("这个文件夹里已经有一份 %s 存的配置。用哪一份？", o.b.Saved.Local().Format("2006-01-02 15:04"))).Style(s.FontSize(12.5))
 			ui.Row().Style(s.Gap(8)).Children(func() {
@@ -803,13 +829,77 @@ func (a *application) syncFolderControls(t *ui.Theme, k palette) {
 			})
 		})
 	}
-	if a.set.SyncDir != "" && !a.set.SyncAt.IsZero() {
-		row("上次同步", func() {
-			ui.Text(a.set.SyncAt.Local().Format("2006-01-02 15:04:05")).Style(s.FontSize(12.5), s.FontFeatures("tnum"), s.TextColor(t.TextMuted))
+	section(t, "Google 云端硬盘")
+	sectionNote(t, "两台设备填同一个 Google OAuth 客户端和刷新令牌，设置会存到云端硬盘根目录的 OpenBar-sync.json。凭据只留在这台设备，不导出也不同步。")
+	row("客户端 ID", func() {
+		v := ui.NewSignal(st.drive.ClientID)
+		ui.TextInput(v).OnChange(func() { a.set.Drive.ClientID = v.Peek() }).
+			Placeholder(lang.T("OAuth 客户端 ID")).Key("drive-client-id").
+			Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(k.field)).
+			Label(lang.T("Google OAuth 客户端 ID"))
+	})
+	row("客户端密钥", func() {
+		v := ui.NewSignal(st.drive.ClientSecret)
+		ui.TextInput(v).OnChange(func() { a.set.Drive.ClientSecret = v.Peek() }).Password(true).
+			Placeholder(lang.T("OAuth 客户端密钥（可选）")).Key("drive-client-secret").
+			Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(k.field)).
+			Label(lang.T("Google OAuth 客户端密钥"))
+	})
+	row("刷新令牌", func() {
+		v := ui.NewSignal(st.drive.RefreshToken)
+		ui.TextInput(v).OnChange(func() { a.set.Drive.RefreshToken = v.Peek() }).Password(true).
+			Placeholder(lang.T("OAuth 刷新令牌")).Key("drive-refresh-token").
+			Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(k.field)).
+			Label(lang.T("Google OAuth 刷新令牌"))
+	})
+	rowHint(func() {
+		ui.Text(lang.T("需要 Google Cloud 中已启用 Drive API 的 OAuth 客户端，并用同一客户端取得刷新令牌。")).Style(s.FontSize(12), s.TextColor(t.TextMuted))
+	})
+	if st.provider == "drive" {
+		row("云端硬盘", func() {
+			ui.Text(lang.T("已连接")).Style(s.FontSize(12.5), s.TextColor(t.Text), s.Grow(1))
+			ui.Button(lang.T("立即同步")).Key("sync-now").OnClick(func() { a.syncNow() })
+			ui.Button(lang.T("停止同步")).OnClick(func() { a.stopSync() })
+		})
+	} else {
+		row("云端硬盘", func() {
+			ui.Text(lang.T("未连接")).Style(s.FontSize(12.5), s.TextColor(t.TextMuted), s.Grow(1))
+			ui.PrimaryButton(lang.T("连接 Google 云端硬盘")).Key("drive-connect").Disabled(func() bool { return st.busy }).OnClick(func() {
+				a.connectDrive()
+				a.publishUI()
+			})
 		})
 	}
-	if a.syncer.err != "" {
-		ui.Text(a.syncer.err).Style(s.FontSize(12), s.TextColor(k.down), s.Padding(0, 0, 8, 0))
+	if st.busy {
+		ui.Text(lang.T("正在同步…")).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Padding(0, 0, 8, 0))
+	}
+	if o := st.offer; o != nil && o.drive {
+		ui.Column().Style(s.Width(s.Fill), s.Margin(6, 0, 0, 0), s.Padding(10, 12), s.Gap(8), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line)).Children(func() {
+			ui.Text(lang.F("云端硬盘里已经有一份 %s 同步的配置。用哪一份？", o.b.Saved.Local().Format("2006-01-02 15:04"))).Style(s.FontSize(12.5))
+			ui.Row().Style(s.Gap(8)).Children(func() {
+				ui.PrimaryButton(lang.T("用云端硬盘里的")).OnClick(func() {
+					a.settleOffer(true)
+					a.publishUI()
+				})
+				ui.Button(lang.T("用这台设备的")).OnClick(func() {
+					a.settleOffer(false)
+					a.publishUI()
+				})
+				ui.Button(lang.T("取消")).Label(lang.T("不同步云端硬盘")).OnClick(func() {
+					a.syncer.offer = nil
+					a.publishUI()
+				})
+			})
+		})
+	}
+
+	if st.active && !st.at.IsZero() {
+		row("上次同步", func() {
+			ui.Text(st.at.Local().Format("2006-01-02 15:04:05")).Style(s.FontSize(12.5), s.FontFeatures("tnum"), s.TextColor(t.TextMuted))
+		})
+	}
+	if st.message != "" {
+		ui.Text(st.message).Style(s.FontSize(12), s.TextColor(k.down), s.Padding(0, 0, 8, 0))
 	}
 }
 

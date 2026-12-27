@@ -485,6 +485,12 @@ func (y Yahoo) klines(ctx context.Context, symbol, interval string, end int64, l
 	if g, ok := in.grouping(interval); ok {
 		return g.klines(ctx, y, symbol, end, limit, 5000)
 	}
+	return y.klinesDirect(ctx, in, interval, end, limit)
+}
+
+// klinesDirect returns up to limit of in's own bars of interval (not of
+// days grouped into weeks or months), as Yahoo has them.
+func (y Yahoo) klinesDirect(ctx context.Context, in Instrument, interval string, end int64, limit int) ([]Bar, error) {
 	p, ok := y.plan(in, interval)
 	if !ok {
 		return nil, fmt.Errorf("yahoo: no %s bars", interval)
@@ -668,6 +674,12 @@ func (y Yahoo) stream(ctx context.Context, symbol, interval string, fn func(bar 
 	if !ok || !ok2 || !IsYahoo(symbol) {
 		return fmt.Errorf("yahoo: no %s bars of %q", interval, symbol)
 	}
+	return y.streamPlan(ctx, in, p, fn)
+}
+
+// streamPlan follows in's bars of interval as y.plan makes them: the two
+// newest every few seconds, until ctx ends or a request fails.
+func (y Yahoo) streamPlan(ctx context.Context, in Instrument, p barPlan, fn func(bar Bar, closed bool, at int64)) error {
 	yi := p.src
 	every := y.Every
 	if every == 0 {

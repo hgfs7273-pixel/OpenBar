@@ -14,6 +14,29 @@ import (
 	"candle/secret"
 )
 
+// driveSettings are this machine's Google Drive sync credentials.
+type driveSettings struct {
+	ClientID     string `json:",omitempty"`
+	ClientSecret string `json:",omitempty"`
+	RefreshToken string `json:",omitempty"`
+}
+
+// syncProvider is where the setup syncs: "folder" or "drive".
+func (s settings) syncProvider() string {
+	if s.SyncProvider == "drive" {
+		return "drive"
+	}
+	return "folder"
+}
+
+// syncMode is "auto" or "manual".
+func (s settings) syncMode() string {
+	if s.SyncMode == "manual" {
+		return "manual"
+	}
+	return "auto"
+}
+
 // settings are kept between runs in %APPDATA%\OpenBar\settings.json, and on
 // macOS in ~/Library/Application Support/OpenBar/settings.json.
 type settings struct {
@@ -163,6 +186,13 @@ type settings struct {
 	// bundle.go.
 	SyncDir string    `json:",omitempty"`
 	SyncAt  time.Time `json:",omitzero"`
+	// SyncProvider is where the setup syncs: "" or "folder" for a shared
+	// folder, "drive" for Google Drive. SyncMode is "auto" (default) or
+	// "manual"; Drive keeps this machine's Google OAuth credentials, never
+	// exported or synced.
+	SyncProvider string        `json:",omitempty"`
+	SyncMode     string        `json:",omitempty"`
+	Drive        driveSettings `json:",omitempty"`
 	// Paper is the live paper trading's: see paper_live.go.
 	Paper paperSettings
 	// RealBarX and RealBarY keep the real-trading toolbar where it was

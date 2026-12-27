@@ -45,6 +45,8 @@ func FeedMetaOf(id string) FeedMeta {
 	case IsTadawul(id):
 		in, _ := InstrumentOf(id)
 		return FeedMeta{Source: "CNBC", Delay: in.Delay}
+	case IsTaiwan(id):
+		return FeedMeta{Source: "TWSE MIS"}
 	}
 	ex, _ := ExchangeOf(id)
 	return FeedMeta{Source: ex.Name}

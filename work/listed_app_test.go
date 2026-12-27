@@ -552,3 +552,102 @@ func TestSaudiArabiaOnTheChart(t *testing.T) {
 		}
 	}
 }
+
+// Taiwan's shares and the TAIEX: from MIS and Yahoo, in their own section,
+// in New Taiwan dollars, opening at 09:00 and trading 270 minutes; the
+// search finds 2330 on the TWSE before Tadawul's code, and the securities
+// of both exchanges by code and name.
+func TestTaiwan(t *testing.T) {
+	dir := t.TempDir()
+	a := testApp()
+	a.spawn = func(f func()) { f() }
+	a.icons.dir = dir
+	a.us.failed, a.nse.failed, a.psx.failed, a.moex.failed, a.saudi.failed = time.Now(), time.Now(), time.Now(), time.Now(), time.Now()
+	a.twdir.fetch = func(context.Context) ([]byte, error) { return os.ReadFile("market/testdata/taiwan_list.json") }
+	a.loadStocks()
+	if _, err := os.Stat(filepath.Join(dir, "taiwan-symbols.json")); err != nil {
+		t.Fatalf("list not kept: %v", err)
+	}
+	for _, sym := range []string{"TWSE:2330", "TPEX:6488", "TWSE:TAIEX"} {
+		if got := fmt.Sprintf("%T", a.feedOf(sym)); got != "market.Taiwan" {
+			t.Errorf("%s from %s", sym, got)
+		}
+	}
+	for _, c := range []struct{ sym, venue, unit, after string }{
+		{"TWSE:2330", "台湾证券交易所 · TWD", "股", " 台積電"},
+		{"TPEX:6488", "证券柜台买卖中心 · TWD", "股", " 環球晶"},
+		{"TWSE:TAIEX", "台湾证券交易所 · TWD", "", " 台湾加权指数"},
+	} {
+		if s, v, u, af := sectionOf(c.sym), a.venue(c.sym), a.volumeUnit(c.sym), a.after(c.sym); s != "tw" || v != c.venue || u != c.unit || af != c.after {
+			t.Errorf("%s: section %q, venue %q, unit %q, after %q", c.sym, s, v, u, af)
+		}
+	}
+	for q, want := range map[string]string{"2330": "TWSE:2330", "台積電": "TWSE:2330", "6488": "TPEX:6488", "環球晶": "TPEX:6488", "3141": "TPEX:3141", "taiex": "TWSE:TAIEX", "加权": "TWSE:TAIEX"} {
+		if hits := a.findings(q, 5); len(hits) == 0 || hits[0].Symbol != want {
+			t.Errorf("%s: %v", q, hits)
+		}
+	}
+	// 2330 is TWSE:2330, ahead of Tadawul's or any other market's same code.
+	a.saudi.list = []market.Instrument{{ID: "TADAWUL:2330", Code: "2330", Name: "Saudi Cement"}}
+	a.saudi.byID = map[string]int{"TADAWUL:2330": 0}
+	a.searchGen++
+	if hits := a.findings("2330", 5); len(hits) < 2 || hits[0].Symbol != "TWSE:2330" || hits[1].Symbol != "TADAWUL:2330" {
+		t.Errorf("2330 order: %v", hits)
+	}
+	// 分时 lays the day out from 09:00 to 13:30 on Taipei's clock.
+	at := time.Date(2026, 12, 24, 10, 0, 0, 0, time.FixedZone("CST", 8*3600)).UnixMilli()
+	if _, open, _, minutes := dayWindow("TWSE:2330", at); open != at-3_600_000 || minutes != 270 || intradaySlots("TWSE:TAIEX", at) != 270 {
+		t.Errorf("分时 opens %s, %d minutes", time.UnixMilli(open).UTC(), minutes)
+	}
+	groups := a.searchGroups(searchFilter{"台", "tw", "TWSE"})
+	if len(groups) != 1 || !slices.ContainsFunc(groups[0].hits, func(h market.Ticker) bool { return h.Symbol == "TWSE:2330" }) ||
+		slices.ContainsFunc(groups[0].hits, func(h market.Ticker) bool { return symbolExchange(h.Symbol) != "TWSE" }) {
+		t.Errorf("台 under TWSE: %+v", groups)
+	}
+	if got := a.watchRows(); len(got) == 0 {
+		t.Fatal("watchlist rows")
+	}
+	a.set.Watch = []string{"TWSE:2330", "TPEX:6488", "TWSE:TAIEX"}
+	var secs []string
+	for _, r := range a.watchRows() {
+		if r.sym == "" {
+			secs = append(secs, r.sec.key+"="+r.sec.label)
+		}
+	}
+	if !slices.Equal(secs, []string{"tw=台股"}) {
+		t.Fatalf("the headings are %v", secs)
+	}
+}
+
+// On the chart, in Chinese and in English: a Taiwan share, live, on its
+// exchange in New Taiwan dollars, with the watchlist's Taiwan section.
+func TestTaiwanOnTheChart(t *testing.T) {
+	t.Cleanup(func() { lang.Set("") })
+	for _, c := range []struct {
+		lang string
+		want []string
+	}{
+		{"", []string{"  ·  1小时  ·  台湾证券交易所 · TWD", "实时", "台股", " 台湾加权指数"}},
+		{"en", []string{"  ·  1h  ·  Taiwan Stock Exchange · TWD", "Live", "Taiwan", " TAIEX"}},
+	} {
+		lang.Set(c.lang)
+		a := yahooApp("TWSE:2330", "1h", 3_600_000)
+		a.set.Watch = []string{"TWSE:2330", "TWSE:TAIEX"}
+		for i, s := range a.set.Watch {
+			a.quotes[s] = market.Ticker{Symbol: s, Open: 100, Last: 101 + float64(i)}
+		}
+		tt := newTester(a, true)
+		for _, want := range c.want {
+			if !tt.HasText(want) {
+				t.Errorf("%q: no %q", c.lang, want)
+			}
+		}
+		if c.lang == "en" {
+			for _, s := range tt.Texts() {
+				if han(s) {
+					t.Errorf("Chinese in English: %q", s)
+				}
+			}
+		}
+	}
+}

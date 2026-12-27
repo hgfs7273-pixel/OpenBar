@@ -113,6 +113,8 @@ var searchVenues = slices.Concat([]searchVenue{
 	{option{"SSE", "上交所"}, "cn"},
 	{option{"SZSE", "深交所"}, "cn"},
 	{option{"HKEX", "港交所"}, "hk"},
+	{option{"TWSE", "台湾证券交易所"}, "tw"},
+	{option{"TPEX", "证券柜台买卖中心"}, "tw"},
 	{option{"KRX", "韩国交易所"}, "kr"},
 	{option{"TSE", "东京证券交易所"}, "jp"},
 	{option{"NSE", "印度国家证券交易所"}, "in"},

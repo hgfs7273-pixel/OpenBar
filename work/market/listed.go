@@ -25,8 +25,8 @@ import (
 // KRX:000660, TSE:7203 (丰田汽车), NSE:RELIANCE, NSE:NIFTY, BSE:SENSEX,
 // CBOE:VIX, TVC:NI225, TVC:SPX, TVC:DXY, BMFBOVESPA:PETR4 (Petrobras),
 // BMFBOVESPA:IBOV, PSX:HBL, PSX:KSE100, MOEX:SBER, MOEX:IMOEX,
-// TADAWUL:2222, TADAWUL:TASI; and the currency pairs FX:EURUSD, from Yahoo
-// too, as they trade.
+// TADAWUL:2222, TADAWUL:TASI; TWSE:2330, TPEX:6488, TWSE:TAIEX; and the
+// currency pairs FX:EURUSD, from Yahoo too, as they trade.
 
 // The exchanges' clocks.
 var (
@@ -42,6 +42,7 @@ var (
 	athens    = zone("Europe/Athens", 2)
 	saoPaulo  = zone("America/Sao_Paulo", -3)
 	chicago   = zone("America/Chicago", -6)
+	taipei    = zone("Asia/Taipei", 8)
 )
 
 func zone(name string, hours float64) *time.Location {
@@ -91,6 +92,7 @@ var Indices = []Instrument{
 	moexIndex("IMOEX", "俄罗斯 MOEX 指数", "MOEX Russia Index"),
 	moexIndex("RTSI", "俄罗斯 RTS 指数", "RTS Index"),
 	tadawulIndex("TASI", ".TASI", "沙特 TASI 指数", "Tadawul All Share Index"),
+	twIndex("TAIEX", "^TWII", "台湾加权指数", "tai wan jia quan zhi shu"),
 	{ID: "BVB:BET", Code: "BET", Name: "布加勒斯特 BET 指数", Alias: "Bucharest BET Index", Pinyin: "bu jia le si te", Ticker: "^BET.RO", Tick: 0.01, Index: true,
 		HoursOnly: true, Loc: bucharest, Opens: hm(10, 0), Closes: hm(18, 0), Delay: 15 * time.Minute, Venue: "布加勒斯特证券交易所", Currency: "RON"},
 	{ID: "XDUB:ISEQ", Code: "ISEQ", Name: "爱尔兰 ISEQ 全股指数", Alias: "ISEQ All Share", Pinyin: "ai er lan", Ticker: "^ISEQ", Tick: 0.01, Index: true,
@@ -159,6 +161,43 @@ func hkIndex(code, secid, name, pinyin string) Instrument {
 	in := hkStock(code)
 	in.Ticker, in.Name, in.Pinyin, in.Index, in.Tick = secid, name, pinyin, true, 0.01
 	return in
+}
+
+// twStock is a share, an ETF or a warrant of Taiwan's TWSE (2330) or TPEx
+// (6488), Yahoo's 2330.TW or 6488.TWO; prices step by a Taiwan dollar's cent.
+func twStock(ex, code string) Instrument {
+	ticker, venue := code+".TW", "台湾证券交易所"
+	if ex == "TPEX" {
+		ticker, venue = code+".TWO", "证券柜台买卖中心"
+	}
+	return Instrument{ID: ex + ":" + code, Code: code, Ticker: ticker, Tick: 0.01, Loc: taipei, Opens: hm(9, 0), Closes: hm(13, 30),
+		Currency: "TWD", Venue: venue}
+}
+
+func twIndex(code, ticker, name, pinyin string) Instrument {
+	in := twStock("TWSE", code)
+	in.Ticker, in.Name, in.Pinyin, in.Index = ticker, name, pinyin, true
+	return in
+}
+
+// IsTaiwan is whether OpenBar's name for a market is one of Taiwan's: a
+// TWSE share or TAIEX, or a TPEx share.
+func IsTaiwan(id string) bool {
+	return strings.HasPrefix(id, "TWSE:") || strings.HasPrefix(id, "TPEX:")
+}
+
+// twCode is whether code can be a Taiwan security's: four to six capital
+// letters and digits, starting with a digit (2330, 0050, 00631L, 00400A).
+func twCode(code string) bool {
+	if len(code) < 4 || len(code) > 6 || code[0] < '0' || code[0] > '9' {
+		return false
+	}
+	for i := 0; i < len(code); i++ {
+		if !isAlnumUpper(code[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // cnStock is an A share, or an index, of Shanghai (SSE) or Shenzhen (SZSE):
@@ -276,6 +315,10 @@ func listedOf(id string) (Instrument, bool) {
 		return moexStock(code), true
 	case ex == "TADAWUL" && tadawulCode(code):
 		return tadawulStock(code), true
+	case ex == "TWSE" || ex == "TPEX":
+		if twCode(code) {
+			return twStock(ex, code), true
+		}
 	}
 	return euOf(id)
 }
@@ -293,7 +336,7 @@ func IsEastmoney(id string) bool {
 // IsListed is whether a market is one of an exchange's, a future, a stock
 // or an index, rather than Binance's.
 func IsListed(id string) bool {
-	return IsYahoo(id) || IsEastmoney(id) || IsCnFuture(id) || IsPSX(id) || IsMOEX(id) || IsTadawul(id)
+	return IsYahoo(id) || IsEastmoney(id) || IsCnFuture(id) || IsPSX(id) || IsMOEX(id) || IsTadawul(id) || IsTaiwan(id)
 }
 
 // session is when a market trades on a day, from its open: the morning's and
@@ -323,6 +366,8 @@ func (in Instrument) sessions() []session {
 		return []session{{hm(9, 0), hm(11, 30)}, {hm(12, 30), hm(15, 30)}}
 	case in.Loc == kolkata:
 		return []session{{hm(9, 15), hm(15, 30)}}
+	case in.Loc == taipei:
+		return []session{{hm(9, 0), hm(13, 30)}}
 	case in.Loc == karachi:
 		return psxSessions(time.Monday)
 	}

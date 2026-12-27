@@ -1,0 +1,13 @@
+{
+  "twse": [
+    {"Code": "2330", "Name": "台積電"},
+    {"Code": "2317", "Name": "鴻海"},
+    {"Code": "8069", "Name": "元太"},
+    {"Code": "0050", "Name": "元大台灣50"}
+  ],
+  "tpex": [
+    {"SecuritiesCompanyCode": "6488", "CompanyName": "環球晶"},
+    {"SecuritiesCompanyCode": "3141", "CompanyName": "晶宏"},
+    {"SecuritiesCompanyCode": "8069", "CompanyName": "元太"}
+  ]
+}
