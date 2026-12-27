@@ -96,6 +96,7 @@ func machineOwn(s, from settings) settings {
 	s.SyncProvider, s.SyncMode, s.Drive = from.SyncProvider, from.SyncMode, from.Drive
 	s.TradeNotify.Webhook = from.TradeNotify.Webhook
 	s.AutoTrade.SignalWebhook = from.AutoTrade.SignalWebhook
+	s.Email = from.Email
 	return s
 }
 

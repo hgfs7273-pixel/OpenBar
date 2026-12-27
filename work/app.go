@@ -286,6 +286,7 @@ type application struct {
 	// skip flags; they are written back only when 确认 keeps the settings.
 	confirmAll, confirmBuy, confirmSell, confirmClose, confirmStop, confirmCancel bool
 	signalHookBefore                                                              bool
+	emailBefore                                                                   emailSettings
 	signalWebhookBefore, signalMessageBefore                                      string
 	proxyBefore                                                                   proxySettings
 	proxyTest                                                                     proxyTest
@@ -377,6 +378,7 @@ type application struct {
 	// a PNG put on the clipboard, and files saved where the user picks, name
 	// suggested ("" when canceled). The tests keep them in.
 	notifyDesktop func(title, body string)
+	mailer        func(emailSettings, string, string) error
 	copyText      func(text string)
 	copyImage     func(png []byte) error
 	saveImage     func(name string, png []byte) (string, error)
@@ -435,6 +437,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		news:           newsState{HTTP: bin.HTTP, URL: yahooNewsURL},
 		cal:            calendarState{HTTP: bin.HTTP, URL: calendarURL},
 		notifyDesktop:  func(string, string) {},
+		mailer:         sendMail,
 		copyText:       func(string) {},
 		copyImage:      func([]byte) error { return errors.New("no clipboard") },
 		saveImage:      func(string, []byte) (string, error) { return "", nil },

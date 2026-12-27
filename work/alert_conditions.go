@@ -208,6 +208,10 @@ func (a *application) alertPartWords(sym string, p alertPart) (what, level strin
 
 // alertCondsText is al's conditions, but for its market.
 func (a *application) alertCondsText(al priceAlert) string {
+	if al.DrawingID != 0 {
+		what, level := a.lineAlertWords(al)
+		return strings.TrimSpace(what + " " + level)
+	}
 	parts := al.parts()
 	text := a.alertPartText(al.Symbol, parts[0])
 	for _, p := range parts[1:] {

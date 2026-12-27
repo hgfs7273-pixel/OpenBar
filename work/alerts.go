@@ -44,6 +44,7 @@ type priceAlert struct {
 	IndSource   string  `json:"indSource,omitempty"`
 	IndItem     int     `json:"indItem,omitempty"`
 	IndLabel    string  `json:"indLabel,omitempty"`
+	DrawingID   int64   `json:"drawingId,omitempty"`
 	Note        string  `json:"note,omitempty"`
 	NoToast     bool    `json:"noToast,omitempty"`
 	NoDesktop   bool    `json:"noDesktop,omitempty"`
@@ -99,6 +100,9 @@ func (al priceAlert) valid() bool {
 	if al.Symbol == "" {
 		return false
 	}
+	if al.DrawingID != 0 {
+		return slices.Contains([]string{"cross", "up", "down"}, al.Cond)
+	}
 	if al.multi() {
 		first := al.parts()[0]
 		if first.Cond == "liq" || slices.ContainsFunc(al.And.list(), func(p alertPart) bool { return !p.valid() }) {
@@ -122,8 +126,14 @@ func (al priceAlert) valid() bool {
 // crossed is whether the price moving from prev to cur goes through al's
 // level the way al watches for.
 func (al priceAlert) crossed(prev, cur float64) bool {
-	up := prev < al.Price && cur >= al.Price
-	down := prev > al.Price && cur <= al.Price
+	return al.crossedLevel(prev, cur, al.Price)
+}
+
+// crossedLevel is crossed for a watched level that may move, as a line
+// drawing's price does.
+func (al priceAlert) crossedLevel(prev, cur, level float64) bool {
+	up := prev < level && cur >= level
+	down := prev > level && cur <= level
 	switch al.Cond {
 	case "up":
 		return up
@@ -157,7 +167,15 @@ func (a *application) checkAlerts(sym string, price float64) {
 		if !al.Active || al.onIndicators() || al.Cond == "liq" || al.Symbol != sym {
 			continue
 		}
-		crossed := moved && al.crossed(prev, price)
+		level := al.Price
+		if al.DrawingID != 0 {
+			lv, ok := a.lineAlertLevel(*al, now)
+			if !ok {
+				continue
+			}
+			level = lv
+		}
+		crossed := moved && al.crossedLevel(prev, price, level)
 		if al.multi() {
 			met, parts := al.Met, al.parts()
 			crossed = al.allHold(crossed, func(i int) bool { return parts[i].holds(price) }, now)
@@ -174,7 +192,9 @@ func (a *application) checkAlerts(sym string, price float64) {
 			al.Active = false
 		}
 		fired = true
-		a.fireAlert(*al, price, 0, "", now)
+		shown := *al
+		shown.Price = level
+		a.fireAlert(shown, price, 0, "", now)
 	}
 	if fired {
 		a.save()
@@ -212,6 +232,7 @@ func (a *application) fireAlert(al priceAlert, close float64, barT int64, script
 			body += "\n" + msg
 		}
 		a.notifyDesktop(lang.T("OpenBar 价格警报"), body)
+		a.sendAlertEmail(lang.T("OpenBar 价格警报"), body)
 	}
 	if al.Webhook != "" {
 		id, hook, body, client := al.ID, al.Webhook, cmp.Or(msg, text), a.webhookHTTP
@@ -689,12 +710,17 @@ func (a *application) editAlert(al priceAlert) {
 		a.af.expiry = "keep"
 	}
 	switch {
+	case al.DrawingID != 0:
+		// the line target was chosen above; its level comes from the drawing
 	case al.Cond == "liq":
 		a.af.target, a.af.price = "liq", strconv.FormatFloat(al.Price, 'f', -1, 64)
 	case al.IndKind == "":
 		a.af.price = a.priceText(al.Symbol, al.Price)
 	case al.Cond != "cond" && al.Cond != "call":
 		a.af.price = plainNumber(al.Price)
+	}
+	if al.DrawingID != 0 {
+		a.af.target = lineAlertTargetKey(al.DrawingID)
 	}
 	a.alertsOpen = true
 }
@@ -726,6 +752,9 @@ func (a *application) alertTargets(sym string) []option {
 	opts := []option{{"price", lang.T("最新价")}}
 	if binancePerp(sym) {
 		opts = append(opts, option{"liq", lang.T("大额爆仓")})
+	}
+	if sym == a.symbol {
+		opts = append(opts, a.lineAlertTargets(sym)...)
 	}
 	if sym != a.symbol {
 		return opts
@@ -760,6 +789,10 @@ func (a *application) pickAlertTarget(target string) {
 	if target == "liq" {
 		f.price = strconv.Itoa(deriv.LargeLiquidation)
 		f.ands, f.cond = nil, crossingOf(f.cond) // a liquidation is a moment of its own
+		return
+	}
+	if strings.HasPrefix(target, "line:") {
+		f.cond = crossingOf(f.cond)
 		return
 	}
 	tag, indID, item := splitAlertTarget(target)
@@ -842,8 +875,12 @@ func (a *application) alertFormView(t *ui.Theme, k palette, f *alertForm) {
 		f.editID = 0
 	}
 	targets := a.alertTargets(f.symbol)
+	lineTarget := strings.HasPrefix(f.target, "line:")
 	if f.target == "" || !slices.ContainsFunc(targets, func(o option) bool { return o.key == f.target }) {
-		f.target = "price"
+		if !(editingOK && lineTarget) {
+			f.target = "price"
+			lineTarget = false
+		}
 	}
 	isCond := strings.HasPrefix(f.target, "cond:") || strings.HasPrefix(f.target, "call:")
 	threshold := f.target != "price"
@@ -909,7 +946,11 @@ func (a *application) alertFormView(t *ui.Theme, k palette, f *alertForm) {
 			})
 		})
 		ui.Row().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(32), mygostyle.Gap(10), mygostyle.Align(mygostyle.Center)).Children(func() {
-			if !isCond {
+			if lineTarget {
+				formLabel(t, "画线")
+				what, level := a.lineAlertWords(priceAlert{Symbol: f.symbol, DrawingID: alertLineID(f.target), Cond: f.cond})
+				ui.Text(strings.TrimSpace(what+" "+level)).Style(mygostyle.FontSize(13), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true), mygostyle.MinWidth(0), mygostyle.Shrink(1))
+			} else if !isCond {
 				lbl := "价格"
 				switch {
 				case threshold:
@@ -1016,6 +1057,20 @@ func (a *application) submitAlert() {
 		f.note = ""
 		return
 	}
+	if id, ok := lineAlertTargetID(f.target); ok {
+		if a.drawingFor(f.symbol, id) == nil {
+			f.err = lang.T("画线不在图表上")
+			return
+		}
+		al := priceAlert{Symbol: f.symbol, DrawingID: id, Cond: f.cond}
+		if !a.fillAnds(&al) || !f.fill(&al, time.Now()) {
+			return
+		}
+		f.err = ""
+		a.addAlert(al)
+		f.note = ""
+		return
+	}
 	if f.target != "" && f.target != "price" {
 		p, ok := a.targetPart(f.symbol, f.target)
 		if !ok {
@@ -1066,7 +1121,9 @@ func (a *application) saveEditedAlert() {
 		f.editID = 0
 		return
 	}
-	if al.Cond != "cond" && al.Cond != "call" {
+	if al.DrawingID != 0 {
+		al.Cond = f.cond
+	} else if al.Cond != "cond" && al.Cond != "call" {
 		p, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(f.price), ",", ""), 64)
 		switch {
 		case al.IndKind == "" && (err != nil || p <= 0 || math.IsInf(p, 0)):
@@ -1165,7 +1222,12 @@ func (a *application) alertRow(t *ui.Theme, k palette, al priceAlert) {
 						ui.Text(p.IndLabel).Style(mygostyle.FontSize(13), mygostyle.FontWeight(600))
 						return
 					}
-					what, level := a.alertPartWords(al.Symbol, p)
+					var what, level string
+					if i == 0 && al.DrawingID != 0 {
+						what, level = a.lineAlertWords(al)
+					} else {
+						what, level = a.alertPartWords(al.Symbol, p)
+					}
 					if p.IndLabel != "" {
 						ui.Text(p.IndLabel+" ").Style(mygostyle.FontSize(13), mygostyle.FontWeight(600))
 					}

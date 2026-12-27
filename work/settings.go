@@ -218,6 +218,8 @@ type settings struct {
 	// AutoTrade mirrors a strategy chart's signals onto the connected live
 	// API account. See strategy_live.go. The webhook is this machine's alone.
 	AutoTrade autoTradeSettings `json:",omitempty"`
+	// Email is this machine's SMTP account for alert mail.
+	Email emailSettings `json:",omitempty"`
 
 	// TradeNotify sends a desktop notification and an optional webhook for
 	// every live order's result. See strategy_live.go.

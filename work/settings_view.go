@@ -81,6 +81,7 @@ func (a *application) openSettings() {
 	a.confirmAll, a.confirmBuy, a.confirmSell = !c.SkipAll, !c.SkipBuy, !c.SkipSell
 	a.confirmClose, a.confirmStop, a.confirmCancel = !c.SkipClose, !c.SkipStop, !c.SkipCancel
 	a.signalHookBefore, a.signalWebhookBefore, a.signalMessageBefore = a.set.AutoTrade.SignalHook, a.set.AutoTrade.SignalWebhook, a.set.AutoTrade.SignalMessage
+	a.emailBefore = a.set.Email
 	a.langBefore = a.lang.chosen()
 	a.keysBefore = maps.Clone(a.set.Keys)
 }
@@ -165,6 +166,7 @@ func (a *application) closeSettings(keep bool) {
 		a.set.LocalAPI, a.set.LocalAPIPort, a.set.AIScripts = a.beforeAPI, a.beforeAPIPort, a.aiScriptsBefore
 		a.apiPortInput = strconv.Itoa(localAPIPort(a.set.LocalAPIPort))
 		a.set.AutoTrade.SignalHook, a.set.AutoTrade.SignalWebhook, a.set.AutoTrade.SignalMessage = a.signalHookBefore, a.signalWebhookBefore, a.signalMessageBefore
+		a.set.Email = a.emailBefore
 		if a.lang.chosen() != a.langBefore {
 			a.lang.choose(a.langBefore)
 		}
@@ -944,4 +946,37 @@ func (a *application) tradePage(t *ui.Theme, k palette) {
 	rowHint(func() {
 		ui.Text(lang.F("可用参数：%s", signalPlaceholders)).Style(s.FontSize(12), s.TextColor(t.TextMuted))
 	})
+
+	section(t, "警报邮件通知")
+	sectionNote(t, "价格、指标或画线警报触发时，用这里的 SMTP 账号把消息寄到指定信箱。设置只保存在本机，不会同步。")
+	a.checkRow(&a.set.Email.Enabled, "启用警报邮件通知", nil)
+	tradeEmailInput := func(name, key, placeholder string, get func() string, set func(string)) {
+		row(name, func() {
+			value := ui.NewSignal(get())
+			ui.TextInput(value).OnChange(func() { set(value.Peek()) }).
+				Placeholder(placeholder).Key(key).
+				Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(k.field)).
+				Label(lang.T(name))
+		})
+	}
+	tradeEmailInput("SMTP 服务器", "email-host", "smtp.gmail.com", func() string { return a.set.Email.Host }, func(v string) { a.set.Email.Host = v })
+	row("SMTP 端口", func() {
+		port := ui.NewSignal(strconv.Itoa(cmp.Or(a.set.Email.Port, 465)))
+		ui.TextInput(port).OnChange(func() {
+			if n, err := strconv.Atoi(strings.TrimSpace(port.Peek())); err == nil && n > 0 && n < 65536 {
+				a.set.Email.Port = n
+			}
+		}).Placeholder("465").Key("email-port").
+			Style(s.Width(110), s.Height(32), s.FontSize(13), s.FontFeatures("tnum"), s.Background(k.field)).
+			Label(lang.T("SMTP 端口"))
+	})
+	tradeEmailInput("发件地址", "email-from", "you@gmail.com", func() string { return a.set.Email.From }, func(v string) { a.set.Email.From = v })
+	tradeEmailInput("SMTP 用户名", "email-user", "you@gmail.com", func() string { return a.set.Email.User }, func(v string) { a.set.Email.User = v })
+	row("SMTP 密码 / 应用专用密码", func() {
+		pass := ui.NewSignal(a.set.Email.Password)
+		ui.TextInput(pass).OnChange(func() { a.set.Email.Password = pass.Peek() }).Password(true).
+			Key("email-password").Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.FontSize(13), s.Background(k.field)).
+			Label(lang.T("SMTP 密码 / 应用专用密码"))
+	})
+	tradeEmailInput("收件地址", "email-to", "you@example.com（多个用逗号分隔）", func() string { return a.set.Email.To }, func(v string) { a.set.Email.To = v })
 }
