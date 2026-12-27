@@ -1,14 +1,16 @@
 {
   "name": "OpenBar",
   "identifier": "dev.margbug.candle",
-  "version": "0.20.8",
+  "version": "0.20.9",
   "out": "../outputs",
   "icon": "assets/icon-macos.png",
   "resources": ["../LICENSE", "../licenses"],
   "android": {
     "identifier": "dev.hgfs7273.openbar",
     "minSdk": 26,
-    "cleartextLocalhost": true
+    "cleartextLocalhost": true,
+    "keystore": "../signing/openbar-release.p12",
+    "keyAlias": "openbar"
   },
   "linux": {
     "comment": "Native desktop charting app, a TradingView alternative",

@@ -190,6 +190,10 @@ Download `v0.20.8` from [GitHub Releases](https://github.com/margbug01/OpenBar/r
 - **Linux (x64, GTK 4.14+)**: Install `OpenBar-v0.20.8-linux-amd64.deb` (Debian 13+, Ubuntu 24.04+) or `OpenBar-v0.20.8-linux-amd64.rpm` (Fedora, openSUSE), which pull in GTK and add the `openbar` command; on Arch Linux, download `PKGBUILD` and run `makepkg -si`; or install for your user in `~/.local`, where in-app updates work, with `curl -fsSL https://github.com/margbug01/OpenBar/releases/latest/download/install.sh | sh`. Packages from deb, rpm or the PKGBUILD update with the next package, not in the app.
 - **Language & self-updates**: Follows OS locale automatically (English or Simplified Chinese; switchable under **Settings › Canvas › Language**). Checks GitHub on startup and every 12 hours, applying Ed25519-verified binary delta patches via **Settings › About**.
 
+### Android (arm64, fork build)
+
+Install the latest build from the [android-mvp prerelease](https://github.com/hgfs7273-pixel/OpenBar/releases/tag/android-mvp) (`openbar-android-latest.apk`), or a tagged release such as `OpenBar-v0.20.9-android-arm64.apk`. The APK is signed with a fixed release key, so newer builds install over older ones and keep your settings. It includes Taiwan market data (TWSE, TPEx, intraday MIS, Yahoo), Google Drive settings sync, drawing-line alerts with SMTP email, and a compact phone layout with pinch-to-zoom.
+
 ### MetaTrader 5
 
 OpenBar reads your broker's markets from the MT5 terminal on the same Windows PC, through a small read-only Python program, [`mt5_bridge.py`](tools/mt5_bridge). It listens on `127.0.0.1` only, refuses web pages, and never trades.
