@@ -16,6 +16,9 @@ import (
 // show, 转到日期, and the clock in the chart's zone.
 const bottomBarH = 28
 
+// bottomBarHeight is the bar's height: desktop's, or a phone's taller one.
+func bottomBarHeight() float32 { return touchDim(bottomBarH, 36) }
+
 // A rangePreset shows the bars from start (end, the newest bar's time) to
 // the newest, in bars of iv when the chart's do not fit it; nil start is
 // all there are.
@@ -54,9 +57,9 @@ func (a *application) bottomBar(t *ui.Theme, k palette) {
 	c := ui.Current()
 	pad := float32(6)
 	if !a.set.DrawTools {
-		pad += toolsFoldW
+		pad += foldWidth()
 	}
-	row := ui.Row().Key("bottom-bar").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(bottomBarH), mygostyle.NoShrink(true), mygostyle.Padding(0, 6, 0, pad), mygostyle.Gap(2), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0))
+	row := ui.Row().Key("bottom-bar").Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(bottomBarHeight()), mygostyle.NoShrink(true), mygostyle.Padding(0, 6, 0, pad), mygostyle.Gap(2), mygostyle.Align(mygostyle.Center), mygostyle.BorderColor(k.line), mygostyle.BorderWidth(1, 0, 0, 0))
 	zone := ui.NewSignal(a.set.Chart.Zone)
 	clockWidth := ui.NewMemo(func() float32 {
 		zone.Get()
@@ -64,22 +67,22 @@ func (a *application) bottomBar(t *ui.Theme, k palette) {
 	})
 	row.Children(func() {
 		if !a.set.DrawTools {
-			a.toolsToggle(t, k).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Top(0), mygostyle.Width(toolsFoldW))
+			a.toolsToggle(t, k).Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Left(0), mygostyle.Top(0), mygostyle.Width(foldWidth()))
 		}
-		used := pad + 6 + 15 + 28
+		used := pad + 6 + touchDim(15, 17) + touchDim(26, 32) + 4
 		for _, preset := range rangePresets {
 			text := lang.T(preset.label)
 			font := mygostyle.Of(mygostyle.FontSize(12.5), mygostyle.FontWeight(500))
 			used += c.ShapeText(text, font, 0).Width + 18
 			required := used
-			touchButton().Key("range-"+preset.key).Label(text).Style(mygostyle.Height(22), mygostyle.Padding(0, 8), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text)), mygostyle.Collapse(func() bool { width := row.Size().Get().Width; return width > 0 && width < required+clockWidth.Get() })).Children(func() { ui.Text(text).Style(font, mygostyle.SingleLine(true)) }).OnClick(func() { a.pickRange(preset) })
+			touchButton().Key("range-"+preset.key).Label(text).Style(mygostyle.Height(touchDim(22, 30)), mygostyle.Padding(0, touchDim(8, 10)), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text)), mygostyle.Collapse(func() bool { width := row.Size().Get().Width; return width > 0 && width < required+clockWidth.Get() })).Children(func() { ui.Text(text).Style(font, mygostyle.SingleLine(true)) }).OnClick(func() { a.pickRange(preset) })
 		}
 		ui.Box().Style(mygostyle.Width(1), mygostyle.Height(16), mygostyle.NoShrink(true), mygostyle.Margin(0, 6), mygostyle.Background(k.line))
-		g := touchButton().Key("goto-date").Style(mygostyle.Width(26), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))).Label(lang.T("转到日期")).Tooltip(a.tip(lang.T("转到日期"), cmdGoto))
+		g := touchButton().Key("goto-date").Style(mygostyle.Width(touchDim(26, 32)), mygostyle.Height(touchDim(22, 30)), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.TextColor(t.TextMuted), mygostyle.Hover(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))).Label(lang.T("转到日期")).Tooltip(a.tip(lang.T("转到日期"), cmdGoto))
 		if a.gotoOpen {
 			g.Style(mygostyle.Background(k.hover), mygostyle.TextColor(t.Text))
 		}
-		g.Children(func() { ui.Icon(calendarIcon).Style(mygostyle.Width(15), mygostyle.Height(15)) }).OnClick(a.openGoto)
+		g.Children(func() { ui.Icon(calendarIcon).Style(mygostyle.Width(touchDim(15, 17)), mygostyle.Height(touchDim(15, 17))) }).OnClick(a.openGoto)
 		ui.Box().Style(mygostyle.Grow(1), mygostyle.MinWidth(0))
 		a.clockButton(t, k, zone, clockWidth)
 	})
@@ -294,7 +297,7 @@ func (a *application) clockLabel(now time.Time) string {
 func (a *application) clockButton(t *ui.Theme, k palette, zone *ui.Signal[string], width *ui.Memo[float32]) {
 	c := ui.Current()
 	open := ui.NewSignal(a.zoneMenu)
-	b := touchButton().Key("clock").Label(lang.T("时区")).Tooltip(func() string { return lang.F("时区：%s", lang.T(labelOf(timeZones, zone.Get()))) }).Style(mygostyle.Width(width), mygostyle.Height(22), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.hover)))
+	b := touchButton().Key("clock").Label(lang.T("时区")).Tooltip(func() string { return lang.F("时区：%s", lang.T(labelOf(timeZones, zone.Get()))) }).Style(mygostyle.Width(width), mygostyle.Height(touchDim(22, 30)), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer), mygostyle.Hover(mygostyle.Background(k.hover)))
 	b.Style(mygostyle.Dynamic(func() mygostyle.Attr {
 		if open.Get() {
 			return mygostyle.Background(k.chosen)

@@ -44,6 +44,25 @@ const watchRemovePad = 22
 // touchButton is ButtonBase with a little extra room around it for fingers.
 func touchButton() ui.Element { return ui.ButtonBase().Style(mygostyle.HitSlop(4)) }
 
+// phoneSized reports whether the window being built is phone-narrow, where
+// buttons are drawn larger to be seen and hit on a touch screen.
+func phoneSized() bool {
+	c := ui.Current()
+	if c == nil {
+		return false
+	}
+	w := c.Size().Peek().Width
+	return w > 0 && w < compactW
+}
+
+// touchDim picks a size: phone's on a narrow window, desktop's otherwise.
+func touchDim(desktop, phone float32) float32 {
+	if phoneSized() {
+		return phone
+	}
+	return desktop
+}
+
 // panel is one of the panels under the toolbar: rounded at its top on the
 // strip's grey, what it draws kept inside.
 func panel(e ui.Element, k palette) ui.Element {
@@ -528,7 +547,7 @@ func (a *application) headline(t *ui.Theme, k palette, compact bool) {
 		nameW = max(nameW, float32(math.Ceil(float64(w)))+1)
 	}
 	ui.Row().Style(mygostyle.NoShrink(true), mygostyle.Gap(6), mygostyle.Padding(0, 14, 0, 6), mygostyle.Align(mygostyle.Center)).Children(func() {
-		name := ui.Row().Key("headline-symbol").Style(mygostyle.NoShrink(true), mygostyle.Height(28), mygostyle.Padding(0, 6, 0, 6), mygostyle.Gap(5), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("切换品种")).Tooltip(a.tip(lang.T("切换品种"), cmdSearch))
+		name := ui.Row().Key("headline-symbol").Style(mygostyle.NoShrink(true), mygostyle.Height(touchDim(28, 36)), mygostyle.Padding(0, 6, 0, 6), mygostyle.Gap(5), mygostyle.Radius(6), mygostyle.Align(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("切换品种")).Tooltip(a.tip(lang.T("切换品种"), cmdSearch))
 		name.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		name.Children(func() {
 			ui.Text(base).Style(mygostyle.FontSize(15), mygostyle.FontWeight(700), mygostyle.SingleLine(true), mygostyle.NoShrink(true), mygostyle.Width(nameW))
@@ -612,7 +631,7 @@ func (a *application) pairButtons(t *ui.Theme, k palette, cur bool, opts [2]pair
 			if folded && !chosen {
 				continue
 			}
-			b := touchButton().Key("session-"+o.label).Style(mygostyle.Height(28), mygostyle.Padding(0, 8, 0, 8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4)).Label(o.label)
+			b := touchButton().Key("session-"+o.label).Style(mygostyle.Height(touchDim(28, 36)), mygostyle.Padding(0, 8, 0, 8), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(4)).Label(o.label)
 			if off {
 				b.Disabled(true).Tooltip(offTip)
 			} else {
@@ -653,7 +672,7 @@ func (a *application) status(t *ui.Theme, k palette) {
 		w := ui.Current().ShapeText(text, mygostyle.Of(mygostyle.FontSize(12)), 0).Width
 		row.Style(mygostyle.Width(max(84, float32(math.Ceil(float64(w)))+28)))
 	} else {
-		row.Style(mygostyle.Height(28), mygostyle.Padding(0, 14, 0, 8)).Label(text)
+		row.Style(mygostyle.Height(touchDim(28, 36)), mygostyle.Padding(0, 14, 0, 8)).Label(text)
 	}
 	row.Tooltip(text + " · " + a.feedTip(a.symbol))
 	row.Children(func() {
@@ -906,6 +925,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 		}
 		a.on(cl, func() {
 			a.glide = glide{}
+			a.drag = dragNone
 			was := a.view
 			a.chartZoom(p.X, p.Y, float64(p.Scale))
 			viewChanged(was)
@@ -1113,7 +1133,8 @@ func overlay() ui.Element {
 }
 
 func (a *application) latestButton(k palette) {
-	b := ui.Row().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Height(28), mygostyle.Padding(0, 12, 0, 12), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(14), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新"))
+	latestH := touchDim(28, 36)
+	b := ui.Row().Key("latest").Style(mygostyle.Position(mygostyle.Absolute), mygostyle.Right(axisW+14), mygostyle.Bottom(timeH+14), mygostyle.Height(latestH), mygostyle.Padding(0, 12, 0, 12), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(latestH/2), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("回到最新"))
 	b.Style(mygostyle.Background(k.label), mygostyle.Hover(mygostyle.Background(k.accent))).Children(func() {
 		ui.Text(lang.T("回到最新")).Style(mygostyle.FontSize(12), mygostyle.TextColor(k.onLabel))
 		ui.Icon(latestIcon).Style(mygostyle.Width(12), mygostyle.Height(12), mygostyle.TextColor(k.onLabel))

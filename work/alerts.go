@@ -616,7 +616,8 @@ func (a *application) alertsButton(t *ui.Theme, k palette) {
 	if a.bar.fold >= foldWords {
 		pad = 7
 	}
-	b := ui.Row().Key("alerts").Style(mygostyle.Height(28), mygostyle.Padding(0, pad), mygostyle.Gap(6), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+	h, icon := touchDim(28, 36), touchDim(18, 21)
+	b := ui.Row().Key("alerts").Style(mygostyle.Height(h), mygostyle.Padding(0, pad), mygostyle.Gap(6), mygostyle.NoShrink(true), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("警报")).Tooltip(a.tip(lang.T("价格警报"), cmdAlerts))
 	switch {
 	case a.alertsOpen:
@@ -625,7 +626,7 @@ func (a *application) alertsButton(t *ui.Theme, k palette) {
 		b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	}
 	b.Children(func() {
-		ui.Icon(alarmIcon).Style(mygostyle.Width(18), mygostyle.Height(18), mygostyle.TextColor(t.Text))
+		ui.Icon(alarmIcon).Style(mygostyle.Width(icon), mygostyle.Height(icon), mygostyle.TextColor(t.Text))
 		if a.bar.fold < foldWords {
 			fixedText(ui.Span{Text: lang.T("警报"), Style: mygostyle.Of(mygostyle.FontSize(13.5), mygostyle.FontWeight(500), mygostyle.TextColor(t.Text))})
 		}

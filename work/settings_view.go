@@ -195,10 +195,11 @@ var languages = []option{{"", "跟随系统"}, {"zh-Hans", "简体中文"}, {"en
 
 // gearButton opens the settings.
 func (a *application) gearButton(t *ui.Theme, k palette) {
-	b := touchButton().Key("gear").Style(s.Width(32), s.Height(32), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(lang.T("图表设置")).Tooltip(lang.T("图表设置"))
+	gearSize := touchDim(32, 40)
+	b := touchButton().Key("gear").Style(s.Width(gearSize), s.Height(gearSize), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(lang.T("图表设置")).Tooltip(lang.T("图表设置"))
 	b.Style(s.Hover(s.Background(k.hover)))
 	b.Children(func() {
-		ui.Icon(gearIcon).Style(s.Width(19), s.Height(19), s.TextColor(t.TextMuted))
+		ui.Icon(gearIcon).Style(s.Width(touchDim(19, 21)), s.Height(touchDim(19, 21)), s.TextColor(t.TextMuted))
 	}).OnClick(func() {
 		a.openSettings()
 	})
@@ -223,12 +224,11 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			dialogHeader(t, k, "设置", "关闭设置", func() { a.closeSettings(false) })
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Column().Style(s.Width(func() float32 {
-					if c.Size().Get().Width < compactW {
-						return 108
-					}
-					return 168
-				}), s.NoShrink(true), s.Height(s.Fill), s.Padding(4, 10, 0, 12), s.Gap(2)).Children(func() {
+				sideW, sideRight, sideLeft := float32(168), float32(10), float32(12)
+				if phoneSized() {
+					sideW, sideRight, sideLeft = 88, 6, 8
+				}
+				ui.Column().Style(s.Width(sideW), s.NoShrink(true), s.Height(s.Fill), s.Padding(4, sideRight, 0, sideLeft), s.Gap(2)).Children(func() {
 					ui.DynamicOn(page.Get, func(int) {
 						for i, pg := range settingsPages {
 							a.pageButton(t, k, i, pg.label, pg.icon)
@@ -239,7 +239,7 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 					i := state[0]
 					pg := settingsPages[i]
 					ui.ScrollView().Key("settings-"+pg.label).Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0)).Children(func() {
-						ui.Column().Style(s.Width(s.Fill), s.Padding(0, 28, 24, 16)).Children(func() {
+						ui.Column().Style(s.Width(s.Fill), s.Padding(0, touchDim(28, 14), 24, touchDim(16, 12))).Children(func() {
 							st := a.set.Chart
 							pg.build(a, t, chartPalette(t.Dark, &st))
 						})
@@ -268,7 +268,7 @@ func (a *application) settingsDialog(t *ui.Theme, k palette) {
 
 func (a *application) pageButton(t *ui.Theme, k palette, i int, label string, icon *ui.SVG) {
 	key, label := label, lang.T(label)
-	b := ui.Row().Key("page-"+key).Style(s.Width(s.Fill), s.Height(36), s.Padding(0, 10), s.Gap(10), s.Align(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(label)
+	b := ui.Row().Key("page-"+key).Style(s.Width(s.Fill), s.Height(touchDim(36, 44)), s.Padding(0, touchDim(10, 8)), s.Gap(touchDim(10, 8)), s.Align(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(label)
 	col, weight := t.Text, 400
 	switch {
 	case i == a.page:
@@ -302,8 +302,16 @@ func sectionNote(t *ui.Theme, title string) {
 // checkW is how far a dependent check box sits under the one that controls it.
 const checkW = 24
 
-// row is a setting: its name, and the controls beside it.
+// row is a setting: its name, and the controls beside it. On a phone the
+// name sits over the controls, which take the width.
 func row(name string, controls func()) {
+	if phoneSized() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 0), s.Gap(6)).Children(func() {
+			ui.Text(lang.T(name)).Style(s.FontSize(13), s.NoShrink(true))
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(controls)
+		})
+		return
+	}
 	ui.Row().Style(s.Width(s.Fill), s.MinHeight(40), s.Gap(12), s.Align(s.Center)).Children(func() {
 		ui.Text(lang.T(name)).Style(s.FontSize(13), s.Width(150), s.NoShrink(true))
 		ui.Row().Style(s.Grow(1), s.Gap(8), s.Align(s.Center)).Children(controls)
@@ -312,15 +320,19 @@ func row(name string, controls func()) {
 
 // rowHint is what is said of the row above it, under its controls.
 func rowHint(build func()) {
+	if phoneSized() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 10, 0), s.Gap(6)).Children(build)
+		return
+	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(4, 0, 8, 162), s.Gap(6)).Children(build)
 }
 
 // checkRow is a setting switched by a check box, with what else it takes
 // beside it; with nothing else its name takes the row.
 func (a *application) checkRow(on *bool, name string, controls func(), changed ...func()) {
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(40), s.Gap(12), s.Align(s.Center)).Children(func() {
+	makeBox := func() ui.Element {
 		onValue := ui.NewSignal(*on)
-		box := ui.Checkbox(onValue, lang.T(name)).OnChange(func() {
+		return ui.Checkbox(onValue, lang.T(name)).OnChange(func() {
 			*on = onValue.Peek()
 			for _, fn := range changed {
 				fn()
@@ -328,6 +340,18 @@ func (a *application) checkRow(on *bool, name string, controls func(), changed .
 			a.publishUI()
 			a.cell.repaintData()
 		}).Key("check-" + name)
+	}
+	if phoneSized() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 0), s.Gap(6)).Children(func() {
+			makeBox()
+			if controls != nil {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Wrap(true), s.Align(s.Center)).Children(controls)
+			}
+		})
+		return
+	}
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(40), s.Gap(12), s.Align(s.Center)).Children(func() {
+		box := makeBox()
 		if controls != nil {
 			box.Style(s.Width(150), s.Shrink(0))
 			ui.Row().Style(s.Grow(1), s.Gap(8), s.Align(s.Center)).Children(controls)
@@ -343,13 +367,17 @@ func (a *application) dropdown(key string, opts []option, cur string, set func(s
 	for i, o := range opts {
 		labels[i] = lang.T(o.label)
 	}
-	return ui.Select(selected, labels).OnChange(func() {
+	el := ui.Select(selected, labels).OnChange(func() {
 		if i := slices.Index(labels, selected.Peek()); i >= 0 {
 			set(opts[i].key)
 			a.publishUI()
 			a.cell.repaintData()
 		}
-	}).Key(key).Style(s.Width(240)).Label(lang.T(key))
+	}).Key(key).Label(lang.T(key))
+	if phoneSized() {
+		return el.Style(s.Width(s.Fill), s.MinWidth(0))
+	}
+	return el.Style(s.Width(240))
 }
 
 // well follows the effective color, including inherited defaults.

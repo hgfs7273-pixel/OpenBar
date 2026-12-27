@@ -69,11 +69,16 @@ func (a *application) groupOf(kind string) (toolGroup, bool) {
 }
 
 const (
-	toolsW    = 52  // the column of tools on the left
+	toolsW    = 52  // the column of tools on the left, on a desktop window
 	toolBtn   = 38  // a button in it, the column whole in the window as it first opens
 	toolIcon  = 24  // its icon, drawn fine
 	undoLimit = 100 // steps back the drawings remember
 )
+
+// The column's sizes: desktop's above, and a phone's larger buttons.
+func toolSize() float32   { return touchDim(toolBtn, 46) }
+func toolsWidth() float32 { return touchDim(toolsW, 60) }
+func glyphSize() float32  { return touchDim(toolIcon, 28) }
 
 // drawTextSizes are the sizes a text can take.
 var drawTextSizes = []option{{"12", "12"}, {"14", "14"}, {"16", "16"}, {"20", "20"}, {"24", "24"}, {"32", "32"}}
@@ -504,6 +509,9 @@ func (a *application) endDrag() {
 // left, the button bringing it back in it.
 const toolsFoldW = 26
 
+// foldWidth is the folded corner's width: desktop's, or a phone's larger.
+func foldWidth() float32 { return touchDim(toolsFoldW, 34) }
+
 // foldLeftIcon and foldRightIcon are the « and », folding the column of
 // drawing tools away, and out again.
 var (
@@ -522,12 +530,12 @@ func (a *application) toolsToggle(t *ui.Theme, k palette) ui.Element {
 	if !shown {
 		tip, icon = "画图工具栏：展开", foldRightIcon
 	}
-	b := touchButton().Key("tools-toggle").Style(s.Height(bottomBarH), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
+	b := touchButton().Key("tools-toggle").Style(s.Height(bottomBarHeight()), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
 		Label(lang.T(tip)).Tooltip(lang.T(tip))
 	ink := t.TextMuted
 	b.Group().Style(s.Hover(s.Background(k.hover)))
 	b.Children(func() {
-		ui.Icon(icon).Style(s.Width(14), s.Height(14), s.TextColor(ink))
+		ui.Icon(icon).Style(s.Width(touchDim(14, 18)), s.Height(touchDim(14, 18)), s.TextColor(ink))
 	})
 	b.OnClick(func() {
 		a.set.DrawTools = !shown
@@ -553,7 +561,7 @@ func (a *application) toolsColumn(t *ui.Theme, k palette) {
 			strong: a.set.StrongMagnet, snapInd: a.set.SnapIndicators,
 		}
 	})
-	panel(ui.Column().Key("tools-rail"), k).Style(s.Width(toolsW), s.Height(s.Fill), s.NoShrink(true)).Children(func() {
+	panel(ui.Column().Key("tools-rail"), k).Style(s.Width(toolsWidth()), s.Height(s.Fill), s.NoShrink(true)).Children(func() {
 		ui.ScrollView().Key("tools").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.DynamicOn(state.Get, func(railState) { a.toolControls(t, k) })
 		})
@@ -671,7 +679,7 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 	if slices.Contains(g.tools, *g.last) {
 		shown, _ = toolOf(*g.last)
 	}
-	ui.Box().Key(g.key+"-tools").Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true)).Children(func() {
+	ui.Box().Key(g.key+"-tools").Style(s.Width(toolSize()), s.Height(toolSize()), s.NoShrink(true)).Children(func() {
 		a.toolWithStar(t, k, shown)
 		more := a.cornerMore(t, k, g.key+"-tools-more", g.more, g.tip, g.menu)
 		ui.Popover(more, a.popup(g.menu), func(panel ui.Element) {
@@ -719,7 +727,7 @@ func (a *application) groupButton(t *ui.Theme, k palette, g toolGroup) {
 // cornerMore is the ◢ in the bottom right corner of a button of the
 // column, named label and explained by tip, opening its menu, open.
 func (a *application) cornerMore(t *ui.Theme, k palette, key, label, tip string, open *bool) ui.Element {
-	more := touchButton().Key(key).Style(s.Position(s.Absolute), s.Right(-6), s.Bottom(-2), s.Width(14), s.Height(14), s.Align(s.Center), s.Justify(s.Center), s.Radius(3), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
+	more := touchButton().Key(key).Style(s.Position(s.Absolute), s.Right(-6), s.Bottom(-2), s.Width(touchDim(14, 20)), s.Height(touchDim(14, 20)), s.Align(s.Center), s.Justify(s.Center), s.Radius(3), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
 	col := t.TextMuted
 	more.Group().Style(s.Hover(s.Background(k.hover)))
 	if *open {
@@ -727,7 +735,7 @@ func (a *application) cornerMore(t *ui.Theme, k palette, key, label, tip string,
 		col = t.Text
 	}
 	more.Children(func() {
-		ui.Icon(moreIcon).Style(s.Width(14), s.Height(14), s.TextColor(col), s.GroupHover(s.TextColor(t.Text)))
+		ui.Icon(moreIcon).Style(s.Width(touchDim(14, 18)), s.Height(touchDim(14, 18)), s.TextColor(col), s.GroupHover(s.TextColor(t.Text)))
 	})
 	return more.OnClick(func() {
 		a.setPopup(open, !*open)
@@ -770,7 +778,7 @@ func (a *application) magnetButton(t *ui.Theme, k palette) {
 		tip += "\n" + lang.T("吸附到指标：也吸到主图指标的值")
 	}
 	tip += "\n" + lang.T("按住 ⌘ / Ctrl 临时切换磁吸")
-	ui.Box().Key("magnet-tools").Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true)).Children(func() {
+	ui.Box().Key("magnet-tools").Style(s.Width(toolSize()), s.Height(toolSize()), s.NoShrink(true)).Children(func() {
 		toolButton(t, k, "tool-magnet", "磁吸", icon, a.set.Magnet).Tooltip(tip).OnClick(func() {
 			a.set.Magnet = !a.set.Magnet
 			a.save()
@@ -816,7 +824,7 @@ func (a *application) magnetButton(t *ui.Theme, k palette) {
 
 func toolButton(t *ui.Theme, k palette, key, tip string, icon *ui.SVG, on bool) ui.Element {
 	tip = lang.T(tip)
-	b := touchButton().Key(key).Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(tip).Tooltip(tip)
+	b := touchButton().Key(key).Style(s.Width(toolSize()), s.Height(toolSize()), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.Cursor(s.CursorPointer)).Label(tip).Tooltip(tip)
 	col := t.Text
 	switch {
 	case on:
@@ -826,13 +834,14 @@ func toolButton(t *ui.Theme, k palette, key, tip string, icon *ui.SVG, on bool) 
 		b.Style(s.Hover(s.Background(k.hover)))
 	}
 	return b.Children(func() {
-		ui.Icon(fine(icon)).Style(s.Width(toolIcon), s.Height(toolIcon), s.TextColor(col))
+		ui.Icon(fine(icon)).Style(s.Width(glyphSize()), s.Height(glyphSize()), s.TextColor(col))
 	})
 }
 
 // barButton is an icon button of the drawing bar, named label, explained by tip.
 func barButton(t *ui.Theme, k palette, key, label, tip string, icon *ui.SVG, on bool) ui.Element {
-	b := touchButton().Key(key).Style(s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
+	size := touchDim(28, 36)
+	b := touchButton().Key(key).Style(s.Width(size), s.Height(size), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).Label(lang.T(label)).Tooltip(lang.T(tip))
 	col := t.TextMuted
 	switch {
 	case on:
@@ -842,7 +851,7 @@ func barButton(t *ui.Theme, k palette, key, label, tip string, icon *ui.SVG, on 
 		b.Style(s.Hover(s.Background(k.hover)))
 	}
 	return b.Children(func() {
-		ui.Icon(icon).Style(s.Width(16), s.Height(16), s.TextColor(col))
+		ui.Icon(icon).Style(s.Width(touchDim(16, 19)), s.Height(touchDim(16, 19)), s.TextColor(col))
 	})
 }
 
@@ -878,7 +887,7 @@ func (a *application) drawingBar(t *ui.Theme, k palette) {
 func (a *application) drawingBarItems(t *ui.Theme, k palette, d *drawing, tool drawTool, grip func()) {
 	id := strconv.FormatInt(d.ID, 10)
 	chart := a.cell.chartEl
-	ui.Row().Key("drawing-bar").Style(s.MinHeight(38), s.MaxWidth(func() float32 { return max(0, chart.Size().Get().Width-axisW) }), s.Wrap(true), s.Padding(3, 6), s.Gap(4), s.Align(s.Center), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.25)})).Children(func() {
+	ui.Row().Key("drawing-bar").Style(s.MinHeight(touchDim(38, 46)), s.MaxWidth(func() float32 { return max(0, chart.Size().Get().Width-axisW) }), s.Wrap(true), s.Padding(3, 6), s.Gap(4), s.Align(s.Center), s.Radius(6), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.25)})).Children(func() {
 		grip()
 		ui.Text(lang.T(tool.label)).Style(s.FontSize(12), s.TextColor(t.TextMuted), s.Padding(0, 6, 0, 4), s.SingleLine(true))
 		if d.Kind != "range" && !isPosition(d.Kind) { // those take the up and down colors
@@ -1002,7 +1011,7 @@ func (a *application) drawingWidth(t *ui.Theme, k palette, d *drawing) {
 	width := modelValue(a, func() float64 { return float64(lineWidth(d)) })
 	choice := ui.SelectBase(width)
 	choice.Trigger.Key("drawing-width").Label(lang.T("线宽")).Tooltip(lang.T("线宽")).
-		Style(s.Width(72), s.Height(28), s.NoShrink(true), s.Padding(0, 8), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer), s.Hover(s.Background(k.hover))).
+		Style(s.Width(touchDim(72, 80)), s.Height(touchDim(28, 36)), s.NoShrink(true), s.Padding(0, 8), s.Gap(8), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer), s.Hover(s.Background(k.hover))).
 		OnChange(func() {
 			if w := width.Peek(); w != d.Width {
 				a.remember("")

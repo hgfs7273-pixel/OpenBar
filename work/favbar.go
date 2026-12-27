@@ -47,7 +47,7 @@ func (a *application) toggleFav(kind string) {
 
 // favSize is the bar's width and height.
 func (a *application) favSize() (float32, float32) {
-	return 10 + favGrip + float32(len(a.set.FavTools))*(toolBtn+2) + 2 + favTradeW, toolBtn + 8
+	return 10 + a.favGripWide() + float32(len(a.set.FavTools))*(a.favBtnSize()+2) + 2 + a.favTradeWide(), a.favBtnSize() + 8
 }
 
 // favRoom is how far across and down the charts the bar's top left can go:
@@ -160,6 +160,35 @@ func (a *application) floatingBar(t *ui.Theme, k palette, key string, fx, fy *fl
 	})
 }
 
+// The bar's tools take a phone's larger buttons, as the tools' column does.
+func (a *application) favBtnSize() float32 {
+	if a.compact {
+		return 46
+	}
+	return toolBtn
+}
+
+func (a *application) favGlyphSize() float32 {
+	if a.compact {
+		return 28
+	}
+	return toolIcon
+}
+
+func (a *application) favTradeWide() float32 {
+	if a.compact {
+		return 64
+	}
+	return favTradeW
+}
+
+func (a *application) favGripWide() float32 {
+	if a.compact {
+		return 26
+	}
+	return favGrip
+}
+
 // favOn is whether the bar shows, wherever it sits: switched on, with tools,
 // the drawings not hidden.
 func (a *application) favOn() bool {
@@ -191,16 +220,16 @@ func (a *application) favBar(t *ui.Theme, k palette) {
 	}
 	position := func() ui.Point { x, y := a.favAt(); return ui.Point{X: x, Y: y} }
 	pos := modelValue(a, position)
-	bar := ui.Row().Key("fav-bar").Style(s.Position(s.Absolute), ui.LivePose(func() s.Transform { p := pos.Get(); return s.Transform{X: p.X, Y: p.Y} }), s.Height(toolBtn+8), s.Padding(0, 4), s.Gap(2), s.Align(s.Center), s.Radius(7), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.22)})).Label(lang.T("常用工具栏"))
+	bar := ui.Row().Key("fav-bar").Style(s.Position(s.Absolute), ui.LivePose(func() s.Transform { p := pos.Get(); return s.Transform{X: p.X, Y: p.Y} }), s.Height(a.favBtnSize()+8), s.Padding(0, 4), s.Gap(2), s.Align(s.Center), s.Radius(7), s.Background(k.field), s.BorderWidth(1), s.BorderColor(k.line), s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: s.RGBA(0, 0, 0, 0.22)})).Label(lang.T("常用工具栏"))
 	type placement struct {
 		size   ui.Size
 		legend int
 	}
 	ui.Watch(func() placement { return placement{bar.Size().Get(), a.legendLayout.Get()} }, func(_, _ placement) { pos.Set(position()) })
 	bar.Children(func() {
-		a.dragGrip(t, k, "fav-grip", lang.T("拖动常用工具栏"), lang.T("按住拖动，右键可固定到顶栏"), favGrip, toolBtn, 17, func(dx, dy float32) { a.moveFav(dx, dy); pos.Set(position()) }).
+		a.dragGrip(t, k, "fav-grip", lang.T("拖动常用工具栏"), lang.T("按住拖动，右键可固定到顶栏"), a.favGripWide(), a.favBtnSize(), touchDim(17, 20), func(dx, dy float32) { a.moveFav(dx, dy); pos.Set(position()) }).
 			ContextMenu(a.favPlaceMenu)
-		a.favButtons(t, k, toolBtn, toolIcon, favTradeW) // as large as the tools' column
+		a.favButtons(t, k, a.favBtnSize(), a.favGlyphSize(), a.favTradeWide()) // as large as the tools' column
 	})
 }
 
@@ -212,7 +241,7 @@ func (a *application) favTopBar(t *ui.Theme, k palette) {
 	}
 	divider(k)
 	ui.Row().Key("fav-top").Style(s.NoShrink(true), s.Gap(2), s.Margin(0, 6), s.Align(s.Center)).Label(lang.T("常用工具栏")).Children(func() {
-		a.favButtons(t, k, 28, 17, 46)
+		a.favButtons(t, k, touchDim(28, 34), touchDim(17, 20), touchDim(46, 54))
 	})
 }
 
@@ -278,7 +307,7 @@ func (a *application) favButtons(t *ui.Theme, k palette, size, icon, tradeW floa
 // toolWithStar is a tool's button in the column, with, while the pointer
 // is on it, a star that puts it on the bar of favorites or takes it off.
 func (a *application) toolWithStar(t *ui.Theme, k palette, tl drawTool) (b ui.Element) {
-	ui.Box().Key("tool-wrap-"+tl.kind).Group().Style(s.Width(toolBtn), s.Height(toolBtn), s.NoShrink(true)).Children(func() {
+	ui.Box().Key("tool-wrap-"+tl.kind).Group().Style(s.Width(toolSize()), s.Height(toolSize()), s.NoShrink(true)).Children(func() {
 		b = toolButton(t, k, "tool-"+tl.kind, tl.label, tl.icon, a.tool == tl.kind)
 		fav := a.isFav(tl.kind)
 		label, icon, col := lang.T("加入常用工具栏"), starIcon, t.TextMuted

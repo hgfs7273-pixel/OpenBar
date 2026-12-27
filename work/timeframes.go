@@ -35,10 +35,10 @@ func (a *application) intervalBar(t *ui.Theme, k palette) {
 			})
 		})
 	}
-	b := touchButton().Key("iv-menu").Style(mygostyle.Height(28), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("iv-menu").Style(mygostyle.Height(touchDim(28, 36)), mygostyle.NoShrink(true), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.T("切换周期")).Tooltip(lang.T("切换周期，也可以在图表上直接打数字，如 5、240、2d"))
 	if row {
-		b.Style(mygostyle.Width(22), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Margin(0, 6, 0, 2))
+		b.Style(mygostyle.Width(touchDim(22, 30)), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Margin(0, 6, 0, 2))
 	} else {
 		b.Style(mygostyle.Padding(0, 6, 0, 10), mygostyle.Margin(0, 6))
 	}
@@ -158,7 +158,7 @@ func (a *application) newInterval() {
 // finds the menu's row alone.
 func (a *application) intervalChip(t *ui.Theme, k palette, iv interval) {
 	chosen := iv.key == a.interval
-	b := touchButton().Key("iv-bar-"+iv.key).Style(mygostyle.Height(28), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).
+	b := touchButton().Key("iv-bar-"+iv.key).Style(mygostyle.Height(touchDim(28, 34)), mygostyle.Padding(0, 6, 0, 6), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Cursor(mygostyle.CursorPointer)).
 		Label(lang.F("顶栏周期 %s", iv.name())).Tooltip(iv.name())
 	// No band: the bar size shown is dark and bold, the others grey, darkening
 	// under the pointer.

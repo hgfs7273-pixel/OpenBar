@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -38,4 +39,58 @@ func TestPhoneLayout(t *testing.T) {
 	if !ok || close.X < 0 || close.X+close.W > 412 {
 		t.Fatalf("settings close is at %+v, outside the window", close)
 	}
+	if close.W < 36 || close.H < 36 {
+		t.Fatalf("settings close is %v x %v, too small for a finger", close.W, close.H)
+	}
+	for _, label := range []string{"切换品种", "指标", "警报", "工具", "切换周期"} {
+		r, ok := tt.Find(label)
+		if !ok || r.H < 34 {
+			t.Fatalf("phone top bar %s is %+v, too small to tap", label, r)
+		}
+	}
+	page, ok := tt.Find("外观")
+	if !ok || page.H < 40 || page.X+page.W > 412 {
+		t.Fatalf("settings page button is %+v", page)
+	}
+	for _, label := range []string{"主题", "标签宽度", "自选列表"} {
+		r, ok := tt.Find(label)
+		if !ok || r.X < 0 || r.X+r.W > 412 {
+			t.Fatalf("settings row %s is %+v, outside the window", label, r)
+		}
+	}
+}
+
+// The drawing tools' column and its buttons grow on a phone, and two
+// fingers pinch the chart around them.
+func TestPhoneDrawingToolsAndPinch(t *testing.T) {
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	for range 3 {
+		tt.Frame()
+	}
+	cursor, ok := tt.Find("光标")
+	if !ok || cursor.W < 44 || cursor.H < 44 {
+		t.Fatalf("phone drawing tool is %+v, want at least 44 x 44", cursor)
+	}
+	if a.plotW < 200 {
+		t.Fatalf("chart is %v wide with the larger tools' column", a.plotW)
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	pinch := func(scale float32) {
+		t.Helper()
+		want := cl.view.spacing * scale
+		at := cl.view.index(a.plotW*0.5, a.plotW, len(cl.bars))
+		tt.Pinch(testPoint(b.X+a.plotW*0.5, b.Y+cl.plotH*0.5), scale)
+		tt.Frame()
+		if math.Abs(float64(cl.view.spacing-want)) > 1e-4 {
+			t.Fatalf("pinch by %g: spacing %g, want %g", scale, cl.view.spacing, want)
+		}
+		if got := cl.view.index(a.plotW*0.5, a.plotW, len(cl.bars)); math.Abs(float64(got-at)) > 1e-6 {
+			t.Fatalf("pinch by %g: bar under the fingers moved from %g to %g", scale, at, got)
+		}
+	}
+	pinch(1.5)
+	pinch(0.8)
 }

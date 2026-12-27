@@ -103,7 +103,8 @@ func (a *application) indicatorsButton(t *ui.Theme, k palette) {
 	if a.bar.fold >= foldWords {
 		pad = 7
 	}
-	b := ui.Row().Key("indicators").Style(mygostyle.Height(28), mygostyle.Padding(0, pad), mygostyle.Margin(0, 4, 0, 6), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("指标")).Tooltip(lang.T("添加指标"))
+	h, icon := touchDim(28, 36), touchDim(18, 21)
+	b := ui.Row().Key("indicators").Style(mygostyle.Height(h), mygostyle.Padding(0, pad), mygostyle.Margin(0, 4, 0, 6), mygostyle.Gap(6), mygostyle.Align(mygostyle.Center), mygostyle.Radius(4), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T("指标")).Tooltip(lang.T("添加指标"))
 	switch {
 	case a.indList:
 		b.Style(mygostyle.Background(k.chosen))
@@ -111,7 +112,7 @@ func (a *application) indicatorsButton(t *ui.Theme, k palette) {
 		b.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 	}
 	b.Children(func() {
-		ui.Icon(fxIcon).Style(mygostyle.Width(18), mygostyle.Height(18), mygostyle.TextColor(t.Text))
+		ui.Icon(fxIcon).Style(mygostyle.Width(icon), mygostyle.Height(icon), mygostyle.TextColor(t.Text))
 		if a.bar.fold < foldWords {
 			fixedText(ui.Span{Text: lang.T("指标"), Style: mygostyle.Of(mygostyle.FontSize(13.5), mygostyle.FontWeight(500), mygostyle.TextColor(t.Text))})
 		}
@@ -641,10 +642,11 @@ func dialogHeader(t *ui.Theme, k palette, title, closeLabel string, close func()
 	}
 	h.Children(func() {
 		ui.Text(lang.T(title)).Style(mygostyle.FontSize(18), mygostyle.FontWeight(600), mygostyle.Grow(1))
-		x := touchButton().Key(closeLabel).Style(mygostyle.Width(30), mygostyle.Height(30), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(closeLabel))
+		closeSize := touchDim(30, 38)
+		x := touchButton().Key(closeLabel).Style(mygostyle.Width(closeSize), mygostyle.Height(closeSize), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Radius(6), mygostyle.Cursor(mygostyle.CursorPointer)).Label(lang.T(closeLabel))
 		x.Style(mygostyle.Hover(mygostyle.Background(k.hover)))
 		x.Children(func() {
-			ui.Icon(clearIcon).Style(mygostyle.Width(14), mygostyle.Height(14), mygostyle.TextColor(t.TextMuted))
+			ui.Icon(clearIcon).Style(mygostyle.Width(touchDim(14, 17)), mygostyle.Height(touchDim(14, 17)), mygostyle.TextColor(t.TextMuted))
 		}).OnClick(func() {
 			close()
 		})

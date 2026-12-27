@@ -53,7 +53,8 @@ func popupButtonStyle(k palette, open func() bool) s.Attr {
 // chartTypeButton shows the chart type's icon, and a menu of them all.
 func (a *application) chartTypeButton(t *ui.Theme, k palette) {
 	st := &a.set.Chart
-	b := touchButton().Key("chart-type").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 2, 0, 6), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
+	typeW, typeH, typeIcon := touchDim(32, 40), touchDim(28, 36), touchDim(18, 21)
+	b := touchButton().Key("chart-type").Style(s.Width(typeW), s.Height(typeH), s.NoShrink(true), s.Margin(0, 2, 0, 6), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 		Label(lang.T("图表类型")).Tooltip(lang.T("图表类型"))
 	open := a.popup(&a.typeMenu)
 	b.Style(popupButtonStyle(k, open.Get))
@@ -62,7 +63,7 @@ func (a *application) chartTypeButton(t *ui.Theme, k palette) {
 		icon = candleIcon
 	}
 	b.Children(func() {
-		ui.Icon(icon).Style(s.Width(18), s.Height(18), s.TextColor(t.Text))
+		ui.Icon(icon).Style(s.Width(typeIcon), s.Height(typeIcon), s.TextColor(t.Text))
 	})
 	b.OnClick(func() {
 		a.setPopup(&a.typeMenu, !a.typeMenu)
@@ -127,7 +128,8 @@ func (a *application) currentWatchButton(t *ui.Theme, k palette) {
 // Technical Screener, Strategy Tester, Chart Notes, CSV Export, Local AI API)
 // without crowding the top bar.
 func (a *application) toolsButton(t *ui.Theme, k palette) {
-	b := touchButton().Key("tools").Style(s.Width(32), s.Height(28), s.NoShrink(true), s.Margin(0, 4, 0, 2), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
+	toolsBtnW, toolsBtnH, toolsIconSize := touchDim(32, 40), touchDim(28, 36), touchDim(17, 20)
+	b := touchButton().Key("tools").Style(s.Width(toolsBtnW), s.Height(toolsBtnH), s.NoShrink(true), s.Margin(0, 4, 0, 2), s.Align(s.Center), s.Justify(s.Center), s.Radius(4), s.Cursor(s.CursorPointer)).
 		Label(lang.T("工具")).Tooltip(lang.T("工具：盘口深度、技术扫描器、市场热力图、策略回测、交易笔记"))
 	open := a.popup(&a.toolsMenu)
 	active := modelValue(a, func() bool {
@@ -136,7 +138,7 @@ func (a *application) toolsButton(t *ui.Theme, k palette) {
 	selected := func() bool { return open.Get() || active.Get() }
 	b.Style(popupButtonStyle(k, selected))
 	b.Children(func() {
-		ui.Icon(toolsIcon).Style(s.Width(17), s.Height(17), s.TextColor(func() s.Color {
+		ui.Icon(toolsIcon).Style(s.Width(toolsIconSize), s.Height(toolsIconSize), s.TextColor(func() s.Color {
 			if selected() {
 				return k.accent
 			}
