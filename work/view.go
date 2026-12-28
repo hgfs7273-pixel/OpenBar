@@ -818,6 +818,9 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	var timer barCountdown
 	var hx, hy float32
 	var over, dot bool
+	var pinching, pinchHas bool
+	var pinchX float32
+	var pinchLast time.Time
 	nearAxis := ui.NewSignal(false)
 	nearZoom := ui.NewSignal(false)
 	var movePlus func(float32, float32, bool)
@@ -886,12 +889,35 @@ func (a *application) chart(t *ui.Theme, k palette) {
 		}
 	}
 	box.Style(mygostyle.Cursor(cursorShape)).OnHover(func(in bool) {
-		over = in
+		over = in && !pinching
 		if in {
 			cl.legendRow = ""
 		}
 		refreshPointer()
 	}).OnPointerMove(func(x, y float32) {
+		if pinching {
+			// Two fingers moving on a touch screen pan the chart; their middle
+			// moves just as the hover does, since the press was cancelled.
+			if time.Since(pinchLast) <= 150*time.Millisecond {
+				pinchLast = time.Now()
+				if pinchHas {
+					if dx := x - pinchX; dx != 0 {
+						a.on(cl, func() {
+							a.glide = glide{}
+							was := a.view
+							a.view.pan(dx)
+							bars, _ := a.displayBars()
+							a.clampView(&a.view, a.plotW, len(bars))
+							viewChanged(was)
+							box.Repaint()
+						})
+					}
+				}
+				pinchX, pinchHas = x, true
+				return
+			}
+			pinching, pinchHas = false, false
+		}
 		r := box.Bounds()
 		hx, hy, over = x, y, x >= 0 && y >= 0 && x < r.W && y < r.H
 		a.on(cl, func() {
@@ -899,9 +925,18 @@ func (a *application) chart(t *ui.Theme, k palette) {
 		})
 		refreshPointer()
 	}).OnPointer(func(ev ui.PointerEvent) {
-		hx, hy = ev.X, ev.Y
-		r := box.Bounds()
-		over = hx >= 0 && hy >= 0 && hx < r.W && hy < r.H
+		if ev.Kind == ui.PointerCancel && ev.Pointer == ui.PointerTouch {
+			// A second finger ended the press: what follows is a pinch.
+			pinching, pinchHas, pinchLast = true, false, time.Now()
+			over = false
+		} else {
+			if ev.Kind == ui.PointerPress || ev.Kind == ui.PointerRelease {
+				pinching, pinchHas = false, false
+			}
+			hx, hy = ev.X, ev.Y
+			r := box.Bounds()
+			over = hx >= 0 && hy >= 0 && hx < r.W && hy < r.H
+		}
 		a.on(cl, func() {
 			if ev.Kind == ui.PointerPress {
 				a.menuDrawing = 0
@@ -1460,12 +1495,19 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 		if onAxis {
 			a.drag = dragAxis
 		}
+		if a.drag == dragChart && ev.Pointer == ui.PointerTouch {
+			a.drag = dragLook
+		}
 	case ui.PointerMove:
 		if a.drag == dragNone {
 			return false
 		}
 		if ev.Button != 0 { // let go somewhere we did not hear of
 			a.drag = dragNone
+			return true
+		}
+		if a.drag == dragLook {
+			a.dragX, a.dragY = ev.X, ev.Y
 			return true
 		}
 		dx, dy := ev.X-a.dragX, ev.Y-a.dragY
@@ -1486,7 +1528,7 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 		if a.drag == dragNone {
 			return false
 		}
-		clicked := a.drag == dragChart && ev.Kind != ui.PointerCancel && a.tool == "" && a.creating == nil &&
+		clicked := (a.drag == dragChart || a.drag == dragLook) && ev.Kind != ui.PointerCancel && a.tool == "" && a.creating == nil &&
 			math.Hypot(float64(ev.X-a.pressX), float64(ev.Y-a.pressY)) <= 3
 		a.drag = dragNone
 		if clicked && a.set.Chart.ClickIntraday {

@@ -119,3 +119,31 @@ func TestPhonePinchLandingKeepsTheChartStill(t *testing.T) {
 		t.Fatalf("cancel moved the chart from offset %g spacing %g to offset %g spacing %g", before.offset, before.spacing, cl.view.offset, cl.view.spacing)
 	}
 }
+
+// A finger dragged on the chart moves the crosshair, not the bars; the
+// price readout under it is what a phone user looks at.
+func TestPhoneTouchDragMovesCrosshairNotChart(t *testing.T) {
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	for range 3 {
+		tt.Frame()
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	before := cl.view
+	beforeBar := cl.hoveredBar.Peek()
+	p := testPoint(b.X+a.plotW*0.5, b.Y+cl.plotH*0.5)
+	tt.FingerDown(p)
+	tt.Frame()
+	tt.FingerMove(ui.Point{X: p.X + 60, Y: p.Y + 20})
+	tt.Frame()
+	if cl.view != before {
+		t.Fatalf("touch drag moved the chart from %+v to %+v", before, cl.view)
+	}
+	if bar := cl.hoveredBar.Peek(); bar == beforeBar || bar < 0 {
+		t.Fatalf("touch drag crosshair stayed on bar %d, want a bar under the finger", bar)
+	}
+	tt.FingerUp(ui.Point{X: p.X + 60, Y: p.Y + 20})
+	tt.Frame()
+}
