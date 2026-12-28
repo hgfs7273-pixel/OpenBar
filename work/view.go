@@ -1401,6 +1401,11 @@ func (a *application) chartTime() time.Time {
 // (paneInput), its prices scaled on their own; the time is the same for all
 // panes.
 func (a *application) chartInput(ev ui.PointerEvent) bool {
+	// mygo drops a second finger's press by moving it to the window's
+	// origin before the PointerCancel; that move is not a drag.
+	if ev.Kind == ui.PointerMove && ev.Pointer == ui.PointerTouch && ev.Window.X == 0 && ev.Window.Y == 0 {
+		return false
+	}
 	bars, _ := a.displayBars()
 	n := len(bars)
 	if n == 0 || a.plotW <= 0 {

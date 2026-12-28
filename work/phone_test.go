@@ -94,3 +94,28 @@ func TestPhoneDrawingToolsAndPinch(t *testing.T) {
 	pinch(1.5)
 	pinch(0.8)
 }
+
+// Two fingers landing on the chart end the first finger's press with a
+// cancel. mygo's touch layer reports that cancel as a move to the window's
+// origin before the PointerCancel, which must not pan the chart.
+func TestPhonePinchLandingKeepsTheChartStill(t *testing.T) {
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	for range 3 {
+		tt.Frame()
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	p := testPoint(b.X+a.plotW*0.5, b.Y+cl.plotH*0.5)
+	tt.FingerDown(p)
+	tt.Frame()
+	tt.FingerMove(ui.Point{X: p.X + 30, Y: p.Y})
+	tt.Frame()
+	before := cl.view
+	tt.FingerCancel()
+	tt.Frame()
+	if cl.view.offset != before.offset || cl.view.spacing != before.spacing {
+		t.Fatalf("cancel moved the chart from offset %g spacing %g to offset %g spacing %g", before.offset, before.spacing, cl.view.offset, cl.view.spacing)
+	}
+}
