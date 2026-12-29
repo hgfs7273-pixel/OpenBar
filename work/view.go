@@ -44,6 +44,8 @@ const (
 	zoomPerNotch   = 1.12
 	axisDrag       = 150 // DIPs dragged down the price axis to widen the prices e times
 	compactW       = 560 // windows narrower than this keep the watchlist under the chart
+	doubleTapDelay = 300 * time.Millisecond
+	doubleTapSlop  = 24 // DIPs the two taps of a double tap may be apart
 )
 
 // The watchlist's columns of numbers.
@@ -834,7 +836,11 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	var touchMode touchGesture
 	var touchStartX, touchStartY, touchLastX, touchLastY float32
 	var lookPressAt time.Time
+	var lastTapAt time.Time
+	var lastTapX, lastTapY float32
 	var touchTimer func()
+	chartMenuOpen := ui.NewSignal(false)
+	menuAnchorX, menuAnchorY := ui.NewSignal(float32(0)), ui.NewSignal(float32(0))
 	stopTouchTimer := func() {
 		if touchTimer != nil {
 			touchTimer()
@@ -1061,6 +1067,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 						if math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) > 8 {
 							stopTouchTimer()
 							touchMode = touchPan
+							lastTapAt = time.Time{}
 							a.glide = glide{}
 							was := a.view
 							panTouch(ev.X-touchStartX, ev.Y-touchStartY)
@@ -1107,8 +1114,23 @@ func (a *application) chart(t *ui.Theme, k palette) {
 						case touchPending:
 							tapped := math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) <= 8
 							over = false
-							if tapped && a.set.Chart.ClickIntraday {
-								a.openIntraday(ev.X, ev.Y, a.chartTime().Add(500*time.Millisecond))
+							if tapped {
+								now := a.chartTime()
+								double := !lastTapAt.IsZero() && now.Sub(lastTapAt) <= doubleTapDelay &&
+									math.Hypot(float64(ev.X-lastTapX), float64(ev.Y-lastTapY)) <= doubleTapSlop
+								if double {
+									lastTapAt = time.Time{}
+									menuAnchorX.Set(ev.X)
+									menuAnchorY.Set(ev.Y)
+									chartMenuOpen.Set(true)
+								} else {
+									lastTapAt, lastTapX, lastTapY = now, ev.X, ev.Y
+									if a.set.Chart.ClickIntraday {
+										a.openIntraday(ev.X, ev.Y, now.Add(500*time.Millisecond))
+									}
+								}
+							} else {
+								lastTapAt = time.Time{}
 							}
 						case touchPan:
 							a.clampView(&a.view, a.plotW, len(bars))
@@ -1189,6 +1211,36 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			})
 		})
 	}
+	// On a phone the chart's menu opens at the point of a quick double tap.
+	// A 1x1 anchor holds that point for the drawn popover menu; it takes no
+	// input of its own, so touches still reach the chart.
+	menuAnchor := ui.Box().Key("chart-menu-anchor").Style(
+		mygostyle.Position(mygostyle.Absolute),
+		mygostyle.Left(menuAnchorX.Get), mygostyle.Top(menuAnchorY.Get),
+		mygostyle.Width(1), mygostyle.Height(1),
+	).IgnoreInput(true)
+	menuAnchor.PopoverMenuButton(func(m *ui.Menu) {
+		// While drawing or measuring, a double tap only goes back to the
+		// cursor, as a right-click does: a menu left empty does not open.
+		if a.tool != "" || cl.creating != nil || cl.ruler.state == rulerFollows {
+			a.on(cl, a.putDown)
+			refreshPointer()
+			box.Repaint()
+			return
+		}
+		x, y := menuAnchorX.Peek(), menuAnchorY.Peek()
+		a.on(cl, func() {
+			price := math.NaN()
+			a.menuDrawing = 0
+			if x >= 0 && y >= 0 && x < a.plotW && y < a.plotH && a.shown.hi > a.shown.lo {
+				price = a.roundPrice(a.symbol, a.shown.at(y, a.axis))
+				if d, _ := a.hitDrawing(a.mapper(), x, y); d != nil {
+					a.menuDrawing, a.sel = d.ID, d.ID
+				}
+			}
+			a.chartMenu(m, price, x, y)
+		})
+	}, ui.PopoverMenuButtonOptions{Open: chartMenuOpen})
 	chartBox.Draw(func(p *ui.Painter, r ui.Rect) {
 		a.on(cl, func() {
 			a.bounds = r

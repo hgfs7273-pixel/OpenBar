@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"candle/lang"
 )
 
 // A phone-wide window keeps the chart usable: the watchlist goes under the
@@ -233,4 +235,101 @@ func TestPhoneTouchDragPansAndLongPressLooks(t *testing.T) {
 	if cl.view == before {
 		t.Fatal("fast drag after cancelling the crosshair did not pan the chart")
 	}
+}
+
+// A quick double tap on a phone chart opens the chart's menu at the tapped
+// point; a single tap, two slow taps and a long press do not.
+func TestPhoneDoubleTapOpensChartMenu(t *testing.T) {
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	for range 3 {
+		tt.Frame()
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	p := testPoint(b.X+a.plotW*0.4, b.Y+80)
+	tap := func(p ui.Point) {
+		t.Helper()
+		tt.FingerDown(p)
+		tt.Frame()
+		tt.FingerUp(p)
+		tt.Frame()
+	}
+	menuItem := func() (ui.AccessInfo, bool) {
+		return tt.AccessByRole(ui.RoleMenuItem, lang.T("重置图表"))
+	}
+
+	// One tap does nothing; a second tap after the double-tap delay is
+	// just another single tap.
+	tap(p)
+	if _, ok := menuItem(); ok {
+		t.Fatal("one tap opened the chart menu")
+	}
+	tt.Advance(400 * time.Millisecond)
+	tap(p)
+	if _, ok := menuItem(); ok {
+		t.Fatal("two slow taps opened the chart menu")
+	}
+
+	// A quick double tap opens the menu by the tapped point.
+	tt.Advance(400 * time.Millisecond)
+	tap(p)
+	tap(p)
+	item, ok := menuItem()
+	if !ok {
+		t.Fatal("double tap did not open the chart menu")
+	}
+	menu, ok := tt.AccessByRole(ui.RoleMenu, "")
+	if !ok {
+		t.Fatal("the chart menu has no menu panel")
+	}
+	if math.Abs(float64(menu.Bounds.X-p.X)) > 2 || menu.Bounds.Y < p.Y || menu.Bounds.Y > p.Y+20 {
+		t.Fatalf("menu at %+v, want it by the double tap at %+v", menu.Bounds, p)
+	}
+	if menu.Bounds.X < 0 || menu.Bounds.X+menu.Bounds.W > 412 || menu.Bounds.Y+menu.Bounds.H > 915 {
+		t.Fatalf("menu at %+v is off the 412 x 915 window", menu.Bounds)
+	}
+
+	// Choosing an item runs it and closes the menu.
+	cl.view.offset = -50
+	tt.Frame()
+	tt.ClickAt(item.Bounds.Center())
+	tt.Frame()
+	if _, ok := menuItem(); ok {
+		t.Fatal("the chart menu stayed open after choosing an item")
+	}
+	if cl.view.offset != a.home() {
+		t.Fatalf("重置图表 left offset at %v, want %v", cl.view.offset, a.home())
+	}
+
+	// The menu opens again on another double tap, and a press elsewhere
+	// closes it.
+	tt.Advance(400 * time.Millisecond)
+	tap(p)
+	tap(p)
+	if _, ok := menuItem(); !ok {
+		t.Fatal("a second double tap did not open the chart menu again")
+	}
+	tt.ClickAt(testPoint(b.X+10, b.Y+10))
+	tt.Frame()
+	if _, ok := menuItem(); ok {
+		t.Fatal("pressing outside the chart menu did not close it")
+	}
+
+	// A long press raises the crosshair and never opens the menu.
+	tt.Advance(400 * time.Millisecond)
+	q := testPoint(b.X+a.plotW*0.5, b.Y+cl.plotH*0.6)
+	tt.FingerDown(q)
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("long press did not raise the crosshair")
+	}
+	if _, ok := menuItem(); ok {
+		t.Fatal("long press opened the chart menu")
+	}
+	tt.FingerUp(q)
+	tt.Frame()
 }
