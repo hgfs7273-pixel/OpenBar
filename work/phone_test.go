@@ -209,8 +209,14 @@ func TestPhoneTouchDragPansAndLongPressLooks(t *testing.T) {
 	if a.cross.from != cl {
 		t.Fatal("crosshair went away after moving it")
 	}
+	// The tap jitters by a few pixels, as a finger does on a phone: the
+	// path is longer than 8px but the finger never leaves the spot.
 	tt.FingerDown(far)
 	tt.Frame()
+	for _, off := range []float32{2, -2, 2, -2, 2, -2, 0} {
+		tt.FingerMove(ui.Point{X: far.X + off, Y: far.Y + off})
+		tt.Frame()
+	}
 	tt.FingerUp(far)
 	tt.Frame()
 	if a.cross.from == cl {

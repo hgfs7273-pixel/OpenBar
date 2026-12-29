@@ -832,7 +832,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 	var pinchLast time.Time
 	var crossActive, touchDown, touchHold bool
 	var touchMode touchGesture
-	var touchStartX, touchStartY, touchLastX, touchLastY, touchTravel float32
+	var touchStartX, touchStartY, touchLastX, touchLastY float32
 	var lookPressAt time.Time
 	var touchTimer func()
 	stopTouchTimer := func() {
@@ -1013,7 +1013,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 						touchDown = true
 						touchStartX, touchStartY = ev.X, ev.Y
 						touchLastX, touchLastY = ev.X, ev.Y
-						touchTravel, touchHold = 0, false
+						touchHold = false
 						if crossActive {
 							touchMode = touchLook
 							lookPressAt = time.Now()
@@ -1056,7 +1056,6 @@ func (a *application) chart(t *ui.Theme, k palette) {
 				if touch && touchDown {
 					dx, dy := ev.X-touchLastX, ev.Y-touchLastY
 					touchLastX, touchLastY = ev.X, ev.Y
-					touchTravel += float32(math.Hypot(float64(dx), float64(dy)))
 					switch touchMode {
 					case touchPending:
 						if math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) > 8 {
@@ -1106,7 +1105,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 					} else {
 						switch mode {
 						case touchPending:
-							tapped := touchTravel <= 8 && math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) <= 8
+							tapped := math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) <= 8
 							over = false
 							if tapped && a.set.Chart.ClickIntraday {
 								a.openIntraday(ev.X, ev.Y, a.chartTime().Add(500*time.Millisecond))
@@ -1115,7 +1114,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 							a.clampView(&a.view, a.plotW, len(bars))
 							over = false
 						case touchLook:
-							if !touchHold && touchTravel <= 8 && time.Since(lookPressAt) <= 500*time.Millisecond {
+							if !touchHold && math.Hypot(float64(ev.X-touchStartX), float64(ev.Y-touchStartY)) <= 8 && time.Since(lookPressAt) <= 500*time.Millisecond {
 								crossActive = false
 								over = false
 							} else {
@@ -1167,7 +1166,7 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			return took
 		})
 	})
-	if !phoneSized() {
+	if !phoneSized() && !a.compact {
 		chartBox = chartBox.ContextMenu(func(m *ui.Menu) {
 			// While drawing or measuring, a right-click only goes back to the
 			// cursor, as in TradingView: a menu left empty does not open.
