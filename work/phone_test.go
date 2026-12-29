@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -120,9 +121,10 @@ func TestPhonePinchLandingKeepsTheChartStill(t *testing.T) {
 	}
 }
 
-// A finger dragged on the chart moves the crosshair, not the bars; the
-// price readout under it is what a phone user looks at.
-func TestPhoneTouchDragMovesCrosshairNotChart(t *testing.T) {
+// A fast finger drag pans the chart in any direction; a long press puts up
+// the crosshair, which follows the finger's motion, stays when it lifts, and
+// goes on a quick tap.
+func TestPhoneTouchDragPansAndLongPressLooks(t *testing.T) {
 	a := testApp()
 	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
 	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
@@ -131,19 +133,98 @@ func TestPhoneTouchDragMovesCrosshairNotChart(t *testing.T) {
 	}
 	cl := a.activeCell()
 	b := cl.bounds
-	before := cl.view
-	beforeBar := cl.hoveredBar.Peek()
 	p := testPoint(b.X+a.plotW*0.5, b.Y+cl.plotH*0.5)
+
+	// 1. Moving more than 8px right away drags the bars, sideways and up/down.
+	before, beforeLo, beforeHi := cl.view, a.scale.lo, a.scale.hi
 	tt.FingerDown(p)
 	tt.Frame()
-	tt.FingerMove(ui.Point{X: p.X + 60, Y: p.Y + 20})
+	tt.FingerMove(ui.Point{X: p.X + 60, Y: p.Y + 30})
 	tt.Frame()
-	if cl.view != before {
-		t.Fatalf("touch drag moved the chart from %+v to %+v", before, cl.view)
-	}
-	if bar := cl.hoveredBar.Peek(); bar == beforeBar || bar < 0 {
-		t.Fatalf("touch drag crosshair stayed on bar %d, want a bar under the finger", bar)
-	}
-	tt.FingerUp(ui.Point{X: p.X + 60, Y: p.Y + 20})
+	tt.FingerUp(ui.Point{X: p.X + 60, Y: p.Y + 30})
 	tt.Frame()
+	if cl.view == before {
+		t.Fatalf("fast drag did not pan the chart: %+v", cl.view)
+	}
+	if !a.scale.manual || a.scale.lo == beforeLo && a.scale.hi == beforeHi {
+		t.Fatalf("fast drag did not move prices: manual=%v %v..%v (was %v..%v)", a.scale.manual, a.scale.lo, a.scale.hi, beforeLo, beforeHi)
+	}
+	if a.cross.from == cl {
+		t.Fatal("fast drag left the crosshair on")
+	}
+
+	// 2. Holding still for 0.5s raises the crosshair where the finger is.
+	view, scale := cl.view, a.scale
+	p = testPoint(b.X+a.plotW*0.4, b.Y+cl.plotH*0.4)
+	tt.FingerDown(p)
+	tt.Frame()
+	if a.cross.from == cl {
+		t.Fatal("crosshair appeared before the 0.5s hold")
+	}
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("long press did not raise the crosshair")
+	}
+	if cl.view != view || a.scale != scale {
+		t.Fatalf("long press moved the chart: %+v %+v", cl.view, a.scale)
+	}
+	// The crosshair follows the finger's motion from where it was, not the
+	// finger's place.
+	iv := a.intervalMs()
+	holdT := a.cross.t
+	tt.FingerMove(ui.Point{X: p.X + 40, Y: p.Y + 10})
+	tt.Frame()
+	want := int64(float64(40/cl.view.spacing) * float64(iv))
+	if dt := a.cross.t - holdT; dt < want-2*iv || dt > want+2*iv {
+		t.Fatalf("crosshair moved %dms for a 40px drag, want about %dms", dt, want)
+	}
+	// 3. Lifting the finger keeps the crosshair.
+	tt.FingerUp(ui.Point{X: p.X + 40, Y: p.Y + 10})
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("crosshair went away when the finger lifted")
+	}
+	keptT, keptPrice := a.cross.t, a.cross.price
+	// A fresh touch elsewhere does not jump the crosshair to the finger.
+	far := testPoint(b.X+a.plotW*0.85, b.Y+cl.plotH*0.75)
+	tt.FingerDown(far)
+	tt.Frame()
+	if a.cross.t != keptT || a.cross.price != keptPrice {
+		t.Fatalf("crosshair jumped to the new touch: t %d→%d price %v→%v", keptT, a.cross.t, keptPrice, a.cross.price)
+	}
+	// Moving while looking moves the crosshair, never the chart.
+	view, scale = cl.view, a.scale
+	tt.FingerMove(ui.Point{X: far.X - 24, Y: far.Y - 12})
+	tt.Frame()
+	if cl.view != view || a.scale != scale {
+		t.Fatalf("moving the look crosshair moved the chart: %+v", cl.view)
+	}
+	if a.cross.t >= keptT {
+		t.Fatalf("leftward finger motion did not move the crosshair left: %d → %d", keptT, a.cross.t)
+	}
+	// 4. Lifting after a real motion keeps it; a quick tap cancels it.
+	tt.FingerUp(ui.Point{X: far.X - 24, Y: far.Y - 12})
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("crosshair went away after moving it")
+	}
+	tt.FingerDown(far)
+	tt.Frame()
+	tt.FingerUp(far)
+	tt.Frame()
+	if a.cross.from == cl {
+		t.Fatal("quick tap did not cancel the crosshair")
+	}
+	// 5. After cancelling, a fast drag pans the chart again.
+	before = cl.view
+	tt.FingerDown(p)
+	tt.Frame()
+	tt.FingerMove(ui.Point{X: p.X + 50, Y: p.Y})
+	tt.Frame()
+	tt.FingerUp(ui.Point{X: p.X + 50, Y: p.Y})
+	tt.Frame()
+	if cl.view == before {
+		t.Fatal("fast drag after cancelling the crosshair did not pan the chart")
+	}
 }

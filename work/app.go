@@ -32,7 +32,7 @@ const (
 const (
 	dragNone = iota
 	dragChart
-	dragLook     // a finger moving the crosshair on a touch screen
+	dragTouch    // a finger on a touch screen: pan or long-press to look
 	dragAxis     // the price axis
 	dragCreate   // a drawing being drawn
 	dragDrawing  // a drawing, or one of its points
