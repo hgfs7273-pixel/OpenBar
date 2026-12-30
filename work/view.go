@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,15 +56,25 @@ const watchRemovePad = 22
 // touchButton is ButtonBase with a little extra room around it for fingers.
 func touchButton() ui.Element { return ui.ButtonBase().Style(mygostyle.HitSlop(4)) }
 
+// androidPlatform is true in the Android app. It is a variable so tests can
+// build a phone view as the Android app first does, before its window has a
+// size.
+var androidPlatform = runtime.GOOS == "android"
+
 // phoneSized reports whether the window being built is phone-narrow, where
-// buttons are drawn larger to be seen and hit on a touch screen.
+// buttons are drawn larger to be seen and hit on a touch screen. Before the
+// first layout the width is 0; the Android app is a phone, so its first
+// frame already takes the phone layout.
 func phoneSized() bool {
 	c := ui.Current()
 	if c == nil {
 		return false
 	}
 	w := c.Size().Peek().Width
-	return w > 0 && w < compactW
+	if w == 0 {
+		return androidPlatform
+	}
+	return w < compactW
 }
 
 // touchDim picks a size: phone's on a narrow window, desktop's otherwise.
@@ -1188,7 +1199,11 @@ func (a *application) chart(t *ui.Theme, k palette) {
 			return took
 		})
 	})
-	if !phoneSized() && !a.compact {
+	// A finger's long press is the crosshair on Android, not the system's
+	// long-press menu: mygo holds a long press on any element with a
+	// context menu and cancels its pointer press, so the chart must not
+	// carry one there, even on the first frame before the width is known.
+	if !androidPlatform && !phoneSized() && !a.compact {
 		chartBox = chartBox.ContextMenu(func(m *ui.Menu) {
 			// While drawing or measuring, a right-click only goes back to the
 			// cursor, as in TradingView: a menu left empty does not open.
@@ -1710,7 +1725,10 @@ func (a *application) chartInput(ev ui.PointerEvent) bool {
 			return false
 		}
 		a.glide = glide{} // the chart taken in hand stops
-		if ev.Clicks >= 2 {
+		// A finger's second tap comes with Clicks 2 as well, but on touch
+		// it belongs to the chart's own touch gestures (double tap opens the
+		// menu at the tapped point), not the desktop double click.
+		if ev.Clicks >= 2 && ev.Pointer != ui.PointerTouch {
 			switch {
 			case onAxis:
 				a.scale = prices{}

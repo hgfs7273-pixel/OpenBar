@@ -333,3 +333,66 @@ func TestPhoneDoubleTapOpensChartMenu(t *testing.T) {
 	tt.FingerUp(q)
 	tt.Frame()
 }
+
+// The Android app draws its first frame before the window has a size. The
+// chart still takes the phone layout then: no desktop long-press menu
+// that would steal the finger's hold before the crosshair's 0.5s.
+func TestPhoneFirstUnsizedFrameStillUsesTouchGestures(t *testing.T) {
+	old := androidPlatform
+	androidPlatform = true
+	defer func() { androidPlatform = old }()
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 0, 0, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	tt.Resize(412, 915)
+	for range 3 {
+		tt.Frame()
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	p := testPoint(b.X+a.plotW*0.4, b.Y+cl.plotH*0.4)
+	tt.FingerDown(p)
+	tt.Frame()
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("long press on the first unsized Android frame did not raise the crosshair")
+	}
+	tt.FingerUp(p)
+	tt.Frame()
+	if a.cross.from != cl {
+		t.Fatal("the crosshair left when the finger lifted")
+	}
+}
+
+// Android's second tap arrives with Clicks 2 (the OS counts taps for us).
+// On touch that is still the chart's own double tap: it opens the menu at
+// the tapped point, not the desktop double click's reset or pane toggle.
+func TestPhoneDoubleTapWithClicksTwoOpensChartMenu(t *testing.T) {
+	a := testApp()
+	tt := ui.NewTesterWith(a.render, 412, 915, ui.TesterOptions{Dark: true})
+	tt.SetTitleBar(ui.TitleBar{Height: tabBarHeight})
+	for range 3 {
+		tt.Frame()
+	}
+	cl := a.activeCell()
+	b := cl.bounds
+	cl.view.offset = -50
+	tt.Frame()
+	p := testPoint(b.X+a.plotW*0.4, b.Y+80)
+	tt.UsePointer(ui.PointerTouch, 0.5)
+	tap := func(clicks int) {
+		t.Helper()
+		tt.PressButton(p, 0, clicks)
+		tt.ReleaseButton(p, 0)
+		tt.Frame()
+	}
+	tap(1)
+	tap(2)
+	if _, ok := tt.AccessByRole(ui.RoleMenuItem, lang.T("重置图表")); !ok {
+		t.Fatal("a touch double tap with Clicks 2 did not open the chart menu")
+	}
+	if cl.view.offset != -50 {
+		t.Fatalf("the touch double tap ran the desktop reset instead of opening the menu: offset %v", cl.view.offset)
+	}
+}
