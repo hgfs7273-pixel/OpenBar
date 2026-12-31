@@ -190,7 +190,7 @@ const watermarkSize = 56
 var watermarkSizes = []option{{"32", "32"}, {"44", "44"}, {"", "56"}, {"72", "72"}, {"96", "96"}, {"128", "128"}}
 
 // zoomSteps are the zooms 放大 and 缩小 step through, as a browser's.
-var zoomSteps = []float64{0.85, 0.9, 1.0, 1.1, 1.15, 1.25, 1.35, 1.5, 1.75, 2.0}
+var zoomSteps = []float64{0.5, 0.6, 0.7, 0.85, 0.9, 1.0, 1.1, 1.15, 1.25, 1.35, 1.5, 1.75, 2.0}
 
 // zoomed is the next of zoomSteps from z, up for dir 1, down for -1, or
 // back to 1 for 0.

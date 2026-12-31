@@ -466,7 +466,8 @@ func TestZoom(t *testing.T) {
 		mods ui.Modifiers
 		key  ui.Key
 		want float64
-	}{{ui.Cmd, ui.KeyEqual, 1.1}, {ui.Cmd, ui.KeyEqual, 1.15}, {ui.Cmd, ui.KeyMinus, 1.1}, {ui.Cmd, ui.Key0, 1}} {
+	}{{ui.Cmd, ui.KeyEqual, 1.1}, {ui.Cmd, ui.KeyEqual, 1.15}, {ui.Cmd, ui.KeyMinus, 1.1}, {ui.Cmd, ui.Key0, 1},
+		{ui.Cmd, ui.KeyMinus, 0.9}, {ui.Cmd, ui.KeyMinus, 0.85}, {ui.Cmd, ui.KeyMinus, 0.7}, {ui.Cmd, ui.KeyMinus, 0.6}, {ui.Cmd, ui.KeyMinus, 0.5}, {ui.Cmd, ui.KeyMinus, 0.5}, {ui.Cmd, ui.Key0, 1}} {
 		tt.Key(k.mods, k.key)
 		zoomed("a key", k.want)
 		saved("a key", k.want)
@@ -486,6 +487,20 @@ func TestZoom(t *testing.T) {
 	click(t, tt, "确认")
 	zoomed("确认", 1.5)
 	saved("确认", 1.5)
+
+	// The lower steps, 70% down to 50%, are in the drop-down too.
+	openSettings(t, tt, "外观")
+	click(t, tt, "150%")
+	for _, label := range []string{"70%", "60%", "50%"} {
+		if _, ok := tt.Find(label); !ok {
+			t.Fatalf("the interface zoom menu has no %s", label)
+		}
+	}
+	click(t, tt, "50%")
+	zoomed("50% picked", 0.5)
+	click(t, tt, "确认")
+	zoomed("确认 50%", 0.5)
+	saved("确认 50%", 0.5)
 }
 
 // setupApp is a test app set up as a user would be, with a script of its
