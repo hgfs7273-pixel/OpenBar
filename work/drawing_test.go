@@ -370,10 +370,14 @@ func TestShapeTools(t *testing.T) {
 		}
 		col := drawColor(&ds[0], paletteFor(true))
 		ink := func() int {
+			sel := a.sel
+			a.sel = 0 // the grips are larger now and would cover the shape
 			tt.MoveTo(testPoint(1319, 819))
 			tt.Frame()
 			x, y := win(a, 0, 0)
-			return inkIn(tt, ui.Rect{X: x, Y: y, W: 800, H: 600}, col)
+			n := inkIn(tt, ui.Rect{X: x, Y: y, W: 800, H: 600}, col)
+			a.sel = sel
+			return n
 		}
 		solid := ink()
 		click(t, tt, lang.T("画线线型"))

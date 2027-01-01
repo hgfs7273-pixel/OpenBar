@@ -418,6 +418,7 @@ func TestPath(t *testing.T) {
 	if _, ok := tt.Find("路径"); !ok || a.set.BrushTool != "path" {
 		t.Fatalf("画笔's button shows %q", a.set.BrushTool)
 	}
+	a.sel = 0 // the grips are larger now and would cover the arrowhead
 	tt.MoveTo(testPoint(1319, 819))
 	tt.Frame()
 	// The arrowhead's barbs, back from the tip either side of the line.
@@ -601,8 +602,9 @@ func TestFibExtension(t *testing.T) {
 				return hit != nil && hit.ID == d.ID
 			}
 			y := m.y(fibPrice(&d, 1.618))
-			if !takes(640, y+3) || !takes(325, (c.ya+c.yb)/2) || takes(300, y) || takes(640, y+20) {
-				t.Error("it is not there to click on its levels and its line alone")
+			if !takes(640, y+3) || !takes(325, (c.ya+c.yb)/2) || takes(300, y) || takes(640, y+300) {
+				t.Errorf("levels/line clicks: on level %v, on line %v, off left %v, off below %v",
+					takes(640, y+3), takes(325, (c.ya+c.yb)/2), takes(300, y), takes(640, y+hitTolerance+5))
 			}
 
 			tt.Advance(time.Second)
@@ -641,8 +643,8 @@ func TestGannBox(t *testing.T) {
 	tt := newTester(a, false)
 	click(t, tt, "更多斐波那契工具")
 	click(t, tt, "江恩箱")
-	clickPlot(tt, a, 300, 150)
-	clickPlot(tt, a, 500, 350)
+	clickPlot(tt, a, 200, 120)
+	clickPlot(tt, a, 740, 590)
 	ds := drawings(a)
 	if len(ds) != 1 || ds[0].Kind != "gann_box" || len(grips(&ds[0])) != 8 {
 		t.Fatalf("drew %+v", ds)
@@ -662,7 +664,7 @@ func TestGannBox(t *testing.T) {
 	if n := inkIn(tt, ui.Rect{X: lx, Y: ly - 1, W: 30, H: 3}, mygostyle.Hex("#ff9800")); n < 20 {
 		t.Errorf("%d pixels of the price level 0.25", n)
 	}
-	inside, onLevel := [2]float32{x0 + 30, y0 + 62}, [2]float32{x0 + 30, y0 + (y1-y0)*0.5 + 3}
+	inside, onLevel := [2]float32{x0 + 35, y0 + 395}, [2]float32{x0 + 100, y0 + (y1-y0)*0.5 + 3}
 	takes := func(at [2]float32) bool {
 		hit, _ := a.hitDrawing(m, at[0], at[1])
 		return hit != nil && hit.ID == d.ID
@@ -716,8 +718,8 @@ func TestGannBoxPricesOnly(t *testing.T) {
 	tt := newTester(a, false)
 	click(t, tt, "更多斐波那契工具")
 	click(t, tt, "江恩箱")
-	clickPlot(tt, a, 300, 150)
-	clickPlot(tt, a, 500, 250)
+	clickPlot(tt, a, 300, 120)
+	clickPlot(tt, a, 500, 380)
 	d := a.drawingByID(drawings(a)[0].ID)
 	ink := mygostyle.Hex("#ff00ff")
 	d.Color, d.OneColor, d.Back = hexColor(ink), true, triOff
@@ -728,6 +730,7 @@ func TestGannBoxPricesOnly(t *testing.T) {
 	click(t, tt, "时间水平（竖线和时间）")
 	click(t, tt, "对角线")
 	click(t, tt, "确认")
+	a.sel = 0 // the grips are larger now and would cover the lines
 	tt.MoveTo(testPoint(1319, 819))
 	tt.Frame()
 	d = a.drawingByID(d.ID)

@@ -433,7 +433,7 @@ func (a *application) place(m mapper, pt point, x, y float32) {
 	d := a.creating
 	if d.Kind == "path" {
 		lx, ly := m.xy(d.Pts[a.stage-1])
-		if math.Hypot(float64(x-lx), float64(y-ly)) <= handleRadius+3 {
+		if math.Hypot(float64(x-lx), float64(y-ly)) <= handleReach {
 			a.endPath()
 			return
 		}

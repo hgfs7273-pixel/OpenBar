@@ -47,6 +47,7 @@ func TestArrowMarkers(t *testing.T) {
 	if _, ok := tt.Find("向下箭头"); !ok || a.set.TextTool != "arrow_down" {
 		t.Fatalf("文字 shows %q", a.set.TextTool)
 	}
+	a.sel = 0 // the grips are larger now and would cover the arrows
 	tt.MoveTo(testPoint(1319, 819))
 	tt.Frame()
 	x0, y0 := win(a, 300, 200)
@@ -150,7 +151,7 @@ func TestBrush(t *testing.T) {
 	if hit, _ := a.hitDrawing(m, px, py+3); hit == nil || hit.Kind != "brush" {
 		t.Fatal("a click on the stroke did not take it")
 	}
-	if hit, _ := a.hitDrawing(m, px, py+40); hit != nil {
+	if hit, _ := a.hitDrawing(m, px+400, py); hit != nil {
 		t.Fatal("a click well off the stroke took it")
 	}
 	tt.MoveTo(testPoint(1319, 819))

@@ -345,7 +345,7 @@ func channelOffset(m mapper, d *drawing) float32 {
 }
 
 // hitTolerance is how near, in DIPs, the pointer must be to a line to take it.
-const hitTolerance = 6
+const hitTolerance = 30
 
 // hits reports whether x, y is on d.
 func (a *application) hits(m mapper, d *drawing, x, y float32) bool {
@@ -505,7 +505,10 @@ func levelSpan(d *drawing, on []fibLevel, off float32) (lo, hi float32) {
 
 // handleRadius is the radius, in DIPs, of the grips that move a drawing's
 // points.
-const handleRadius = 5
+const handleRadius = 25
+
+// handleReach is how near, in DIPs, the pointer must be to a grip to take it.
+const handleReach = 40
 
 // grip is a handle that moves a drawing's points: it sets the time of
 // Pts[T] and the price of Pts[P], -1 for neither, and stands midway between
@@ -518,7 +521,7 @@ const (
 	gripMid = -2
 	// entryReach is how near, in DIPs, the pointer must be to a position's
 	// entry line for its mid-line grip to show.
-	entryReach = 5
+	entryReach = 25
 )
 
 // positionGrips are a position's: its entry, take-profit, stop-loss and
@@ -640,7 +643,7 @@ func (a *application) gripAt(m mapper, d *drawing, x, y float32) int {
 		}
 	}
 	gs := grips(d)
-	at, best := -1, float64(handleRadius+3)
+	at, best := -1, float64(handleReach)
 	for i, g := range gs {
 		if g.T == gripMid {
 			continue
@@ -789,7 +792,7 @@ func (a *application) drawGrips(p *ui.Painter, plot ui.Rect, m mapper, k palette
 		c := ui.Rect{X: plot.X + x - handleRadius, Y: plot.Y + y - handleRadius, W: 2 * handleRadius, H: 2 * handleRadius}
 		radius := float32(handleRadius)
 		if g.edge() {
-			radius = 1.5
+			radius = 7.5
 		}
 		p.Fill(c, fill, radius)
 		p.Border(c, col, 1.5, radius)
